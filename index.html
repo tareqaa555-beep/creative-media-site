@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'">
+
+<title>Creative Media | كريتيف ميديا — تصميم · إعلام · حلول إبداعية</title>
+<meta name="description" content="كريتيف ميديا وكالة إبداع وتقنية في صنعاء: تصميم وتطوير تطبيقات Android و iOS، تصميم أنظمة المؤسسات، هوية بصرية، إعلان وتسويق، إدارة محتوى، إنتاج مرئي، إدارة صفحات التواصل الاجتماعي والحملات الإعلانية.">
+<meta name="theme-color" content="#030914">
+<meta property="og:title" content="Creative Media | كريتيف ميديا">
+<meta property="og:description" content="نصنع الإبداع ونصنع الفرص. تصميم · إعلام · حلول إبداعية.">
+<meta property="og:image" content="assets/logo.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.svg">
+<link rel="apple-touch-icon" href="assets/icon.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="upgrade.css">
+</head>
+<body>
+<div class="cursor-glow" id="cursorGlow"></div>
+<div class="noise"></div>
+
+<header class="site-header" id="header">
+  <div class="container nav-wrap">
+    <a class="brand" href="#home" aria-label="Creative Media">
+      <span class="brand-mark"><img src="assets/logo-mark.png" alt="Creative Media"></span><span class="brand-text"><b>Creative</b><i>Media</i></span>
+    </a>
+    <nav class="nav-links" id="navLinks">
+      <a href="index.html" class="active">الرئيسية</a>
+      <a href="services.html">خدماتنا</a>
+      <a href="work.html">أعمالنا</a>
+      <a href="packages.html">الباقات</a>
+      <a href="about.html">عن الشركة</a>
+      <a href="contact.html">تواصل</a>
+    
+      <a href="portal.html" class="portal-link">بوابة العملاء</a>
+    </nav>
+    <div class="nav-actions">
+    <button class="install-btn" id="installBtn" hidden>تثبيت التطبيق</button>
+    
+    <a class="nav-cta" href="#contact">ابدأ مشروعك <span>↖</span></a>
+    
+    <button class="menu-btn" id="menuBtn" aria-label="القائمة"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="hero" id="home">
+  <div class="hero-orb orb-one"></div>
+  <div class="hero-orb orb-two"></div>
+  <div class="container hero-grid">
+    <div class="hero-copy reveal">
+      <div class="eyebrow"><span class="dot"></span> وكالة إبداع وتسويق — صنعاء</div>
+      <h1>نصنع <span class="gold">الإبداع</span><br>ونصنع <span class="gold">الفرص</span></h1>
+      <p class="lead">فكرنا إبداعك.. نجاحك. نصمم الهوية والإعلان، ونبني التطبيقات والأنظمة التي تجعل علامتك تبرز وتصل إلى جمهورها.</p>
+      <div class="hero-actions">
+        <a class="btn btn-gold" href="https://wa.me/967773201030?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20Creative%20Media%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%A8%D8%AF%D8%A1%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9" target="_blank" rel="noopener">ابدأ مشروعك <span>←</span></a>
+        <a class="btn btn-ghost" href="#services">استكشف خدماتنا</a>
+      </div>
+      <div class="hero-meta">
+        <div><strong>+9</strong><span>خدمات إبداعية وتقنية</span></div>
+        <div><strong>360°</strong><span>حلول متكاملة</span></div>
+        <div><strong>صنعاء</strong><span>شارع هايل</span></div>
+      </div>
+    </div>
+    <div class="hero-visual reveal">
+      <div class="logo-stage">
+        <div class="ring ring-a"></div>
+        <div class="ring ring-b"></div>
+        <div class="stage-card">
+          <img src="assets/logo-hero.png" alt="Creative Media — تصميم · إعلام · حلول إبداعية">
+        </div>
+        <div class="float-chip chip-a"><span class="chip-ic">✦</span> تطبيقات Android و iOS</div>
+        <div class="float-chip chip-b"><span class="chip-ic">▣</span> أنظمة مؤسسات</div>
+        <div class="float-chip chip-c"><span class="chip-ic">◎</span> هوية وإعلان</div>
+      </div>
+    </div>
+  </div>
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <span>تصميم جرافيك</span><i>✦</i><span>هوية بصرية</span><i>✦</i><span>إنتاج مرئي</span><i>✦</i><span>إدارة صفحات التواصل</span><i>✦</i><span>إدارة محتوى</span><i>✦</i><span>إعلان وتسويق</span><i>✦</i><span>تطبيقات Android</span><i>✦</i><span>تطبيقات iOS</span><i>✦</i><span>أنظمة المؤسسات</span><i>✦</i>
+      <span>تصميم جرافيك</span><i>✦</i><span>هوية بصرية</span><i>✦</i><span>إنتاج مرئي</span><i>✦</i><span>إدارة صفحات التواصل</span><i>✦</i><span>إدارة محتوى</span><i>✦</i><span>إعلان وتسويق</span><i>✦</i><span>تطبيقات Android</span><i>✦</i><span>تطبيقات iOS</span><i>✦</i><span>أنظمة المؤسسات</span><i>✦</i>
+    </div>
+  </div>
+</section>
+
+<section class="section services" id="services">
+  <div class="container">
+    <div class="section-head reveal">
+      <div class="eyebrow"><span class="dot"></span> خدماتنا</div>
+      <h2>كل ما تحتاجه علامتك<br><span class="gold">تحت سقف واحد</span></h2>
+      <p>من الفكرة الأولى إلى الإطلاق، نرافقك بفريق متخصص وحلول مصممة على قياس هويتك.</p>
+    </div>
+    
+    <div class="tech-block">
+      <div class="tech-head reveal">
+        <span class="tech-kicker">حلول تقنية متقدمة</span>
+        <h3>نبني تطبيقاتك وأنظمتك من الصفر</h3>
+        <p>من الفكرة إلى التطبيق المنشور والنظام الجاهز للتشغيل داخل مؤسستك.</p>
+      </div>
+      <div class="tech-grid">
+        <article class="tech-card reveal">
+          <div class="tech-ic"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2M10 6h4"/></svg></div>
+          <span class="tech-tag">Android</span>
+          <h3>تصميم وتطوير تطبيقات الأندرويد</h3>
+          <p>تطبيقات أندرويد احترافية بأداء سريع وواجهة سهلة وتجربة استخدام متميزة، من التصميم حتى النشر.</p>
+          <ul><li>تطبيق أصلي أو هجين</li><li>لوحة تحكم وإدارة محتوى</li><li>ربط بالدفع والإشعارات</li></ul>
+        </article>
+        <article class="tech-card reveal">
+          <div class="tech-ic"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M9.5 5.5h5M11 18.5h2"/></svg></div>
+          <span class="tech-tag">iOS</span>
+          <h3>تصميم وتطوير تطبيقات iOS</h3>
+          <p>تطبيقات آيفون وآيباد بتصميم فاخر وأداء سلس وتجربة مستخدم عالمية تناسب هوية علامتك.</p>
+          <ul><li>تصميم واجهات iOS</li><li>أداء سريع واستقرار</li><li>نشر على App Store</li></ul>
+        </article>
+        <article class="tech-card reveal">
+          <div class="tech-ic"><svg viewBox="0 0 24 24"><path d="M4 20V8l8-4 8 4v12M8 20v-6h8v6M8 10h.01M12 10h.01M16 10h.01"/></svg></div>
+          <span class="tech-tag">Enterprise</span>
+          <h3>تصميم أنظمة المؤسسات</h3>
+          <p>أنظمة متكاملة لإدارة الموارد والمخازن والمحاسبة والموارد البشرية والمشتريات، مبنية على احتياج مؤسستك.</p>
+          <ul><li>ERP / CRM مخصص</li><li>صلاحيات وأدوار متعددة</li><li>تقارير ولوحات تحكم</li></ul>
+        </article>
+      </div>
+    </div>
+
+    <div class="landing-spotlight reveal">
+      <div class="landing-copy">
+        <span class="tech-kicker">خدمة نمو وبيع</span>
+        <h3>تجهيز صفحات الهبوط</h3>
+        <p>صفحة هبوط احترافية بهوية علامتك تحوّل زوار إعلاناتك إلى عملاء: تصميم سريع، عرض بيع واضح، وأزرار طلب مباشرة.</p>
+        <ul class="landing-list">
+          <li>تصميم خاص بهويتك وجاهز للجوال</li>
+          <li>نص بيع واضح ونقاط ثقة وشهادات</li>
+          <li>زر واتساب وربط الإعلانات والتتبع</li>
+          <li>سرعة تحميل عالية وقياس النتائج</li>
+        </ul>
+        <a class="btn btn-gold" href="#contact">جهّز صفحة هبوطك <span>←</span></a>
+      </div>
+      <div class="landing-visual" aria-hidden="true">
+        <div class="lp-stage">
+          <span class="float-chip lp-chip-1"><span class="chip-ic">✦</span> عرض بيع واضح</span>
+          <span class="float-chip lp-chip-2"><span class="chip-ic">◎</span> تتبع الإعلان</span>
+          <span class="float-chip lp-chip-3"><span class="chip-ic">⚡</span> سرعة تحميل</span>
+          <div class="lp-frame">
+            <div class="lp-top"><span></span><span></span><span></span><i>landing.creativemedia</i></div>
+            <div class="lp-screen">
+              <span class="lp-badge">عرض خاص</span>
+              <div class="lp-title">فكرتك تستحق<br><em>صفحة تبيع عنها</em></div>
+              <p class="lp-text">عرض واضح، ثقة، وزر طلب مباشر.</p>
+              <div class="lp-action">اطلب الآن عبر واتساب <b>←</b></div>
+              <div class="lp-points"><span>سريعة</span><span>جاهزة للجوال</span><span>تتبع الإعلان</span></div>
+              <div class="lp-stat"><small>زيارات</small><b>←</b><small>طلبات</small></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="services-grid">
+      <article class="service-card reveal">
+        <div class="srv-icon"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3z"/></svg></div>
+        <h3>الهوية البصرية</h3>
+        <p>شعار، ألوان، خطوط، ودليل هوية متكامل يترك انطباعاً لا يُنسى.</p>
+        <span class="srv-line"></span>
+      </article>
+      <article class="service-card reveal">
+        <div class="srv-icon"><svg viewBox="0 0 24 24"><path d="M4 18V9l8-5 8 5v9h-5v-6H9v6H4z"/></svg></div>
+        <h3>الإعلان والتسويق</h3>
+        <p>خطط تسويقية وحملات إعلانية تصل لجمهورك الصحيح بأسلوب مؤثر.</p>
+        <div class="svc-chips" aria-hidden="true"><span class="float-chip"><span class="chip-ic">◎</span> حملات ممولة</span><span class="float-chip"><span class="chip-ic">✦</span> استهداف دقيق</span></div>
+        <span class="srv-line"></span>
+      </article>
+      <article class="service-card reveal">
+        <div class="srv-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 3V5zm4 4h8M8 12h5"/></svg></div>
+        <h3>إدارة المحتوى</h3>
+        <p>محتوى منظم وجذاب لوسائل التواصل يحفظ حضورك ويبني جمهورك.</p>
+        <div class="svc-chips" aria-hidden="true"><span class="float-chip"><span class="chip-ic">▦</span> خطة محتوى</span><span class="float-chip"><span class="chip-ic">✎</span> كتابة إبداعية</span></div>
+        <span class="srv-line"></span>
+      </article>
+      <article class="service-card reveal">
+        <div class="srv-icon"><svg viewBox="0 0 24 24"><path d="M4 6h11v12H4zM15 10l5-3v10l-5-3"/></svg></div>
+        <h3>الإنتاج المرئي</h3>
+        <p>فيديوهات ومونتاج وقصص بصرية تروي قصة علامتك باحترافية.</p>
+        <div class="svc-chips" aria-hidden="true"><span class="float-chip"><span class="chip-ic">▶</span> مونتاج وفيديو</span><span class="float-chip"><span class="chip-ic">◈</span> موشن جرافيك</span></div>
+        <span class="srv-line"></span>
+      </article>
+      <article class="service-card reveal">
+        <div class="srv-icon"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l7 4V6l-7 4H4zm12-1a5 5 0 010 6"/></svg></div>
+        <h3>إدارة صفحات التواصل الاجتماعي<br>والحملات الإعلانية</h3>
+        <p>إدارة احترافية لصفحاتك وحملاتك الإعلانية: محتوى جذاب، استهداف دقيق، ومتابعة مستمرة للأداء.</p>
+        <div class="svc-chips" aria-hidden="true"><span class="float-chip"><span class="chip-ic">◎</span> إعلانات ممولة</span><span class="float-chip"><span class="chip-ic">✦</span> تصاميم</span><span class="float-chip"><span class="chip-ic">◔</span> قياس الأثر</span></div>
+        <span class="srv-line"></span>
+      </article>
+      <article class="service-card reveal">
+        <div class="srv-icon"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 15l3-4 2 2 3-5 3 7"/></svg></div>
+        <h3>تصميم الجرافيك</h3>
+        <p>تصاميم إعلانية ومطبوعات ومواد بصرية بلغة جذابة ومتقنة.</p>
+        <div class="svc-chips" aria-hidden="true"><span class="float-chip"><span class="chip-ic">✦</span> تصاميم إعلانية</span><span class="float-chip"><span class="chip-ic">▤</span> مطبوعات</span></div>
+        <span class="srv-line"></span>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section process" id="process">
+  <div class="container process-grid">
+    <div class="process-copy reveal">
+      <div class="eyebrow"><span class="dot"></span> منهجيتنا</div>
+      <h2>من الفكرة إلى <span class="gold">الأثر</span></h2>
+      <p>نعمل بخطوات واضحة تضمن أن كل تفصيلة تخدم هدفك، وأن النتيجة تستحق الانتظار.</p>
+      <div class="process-pills" aria-label="مراحل العمل"><span>strategy</span><span>design</span><span>code</span><span>launch</span></div>
+      <a class="text-link" href="#contact">احكِ لنا عن فكرتك <span>←</span></a>
+    </div>
+    <div class="steps">
+      <div class="step reveal"><span class="step-no">01</span><div><h3>نسمع ونفهم</h3><p>نتعرف على علامتك، جمهورك، وأهدافك بدقة.</p></div></div>
+      <div class="step reveal"><span class="step-no">02</span><div><h3>نبتكر الفكرة</h3><p>نحوّل الأفكار إلى مفهوم إبداعي واضح ومتميز.</p></div></div>
+      <div class="step reveal"><span class="step-no">03</span><div><h3>ننفذ بإتقان</h3><p>تصميم وإنتاج ومراجعة حتى أدق التفاصيل.</p></div></div>
+      <div class="step reveal"><span class="step-no">04</span><div><h3>نطلق ونقيس</h3><p>نطلق الحملة ونتابع النتائج ونطور الأداء.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section work" id="work">
+  <div class="container">
+    <div class="section-head reveal">
+      <div class="eyebrow"><span class="dot"></span> أعمالنا</div>
+      <h2>مشاريع حقيقية <span class="gold">أطلقناها معاً</span></h2>
+      <p>تطبيقات ومنصات وأنظمة بنيناها من الفكرة حتى الإطلاق.</p>
+    </div>
+    <div class="work-grid">
+      <article class="work-card w1 reveal"><div class="work-art"><div class="project-visual shot souq-shot"><img src="assets/work-souq.png" alt="تطبيق سوق باب اليمن"></div></div><div class="work-meta"><span>تطبيق أندرويد + ذكاء اصطناعي</span><h3>سوق باب اليمن</h3><span class="work-go" aria-hidden="true">←</span></div><a class="work-link" href="work.html" aria-label="سوق باب اليمن"></a></article>
+      <article class="work-card w2 reveal"><div class="work-art"><div class="project-visual"><div class="mock mock-monasabat"><div class="mock-invite"><span></span><b></b><em></em></div><div class="mock-row"><i></i><i></i><i></i></div></div></div></div><div class="work-meta"><span>منصة حجوزات وخدمات</span><h3>مناسباتك</h3><span class="work-go" aria-hidden="true">←</span></div><a class="work-link" href="work.html" aria-label="مناسباتك"></a></article>
+      <article class="work-card w3 reveal"><div class="work-art"><div class="project-visual"><div class="mock mock-aman"><div class="mock-side"></div><div class="mock-dash"><div class="mock-kpi"></div><div class="mock-chart"><i></i><i></i><i></i><i></i><i></i></div></div></div></div></div><div class="work-meta"><span>نظام مؤسسات ERP</span><h3>منظومة الأمان الذكية</h3><span class="work-go" aria-hidden="true">←</span></div><a class="work-link" href="work.html" aria-label="منظومة الأمان الذكية"></a></article>
+      <article class="work-card w4 reveal"><div class="work-art"><div class="project-visual"><div class="mock mock-rafiqa"><div class="mock-ring"></div><div class="mock-verse"></div><div class="mock-row"><i></i><i></i></div></div></div></div><div class="work-meta"><span>تطبيق جوال</span><h3>رفيقة القرآن</h3><span class="work-go" aria-hidden="true">←</span></div><a class="work-link" href="work.html" aria-label="رفيقة القرآن"></a></article>
+      <article class="work-card w5 reveal"><div class="work-art"><div class="project-visual shot"><img src="assets/work-ngo.png" alt="Creative NGO — نظام إدارة المنظمات"></div></div><div class="work-meta"><span>نظام إدارة منظمات</span><h3>Creative NGO</h3><span class="work-go" aria-hidden="true">←</span></div><a class="work-link" href="work.html" aria-label="Creative NGO"></a></article>
+      <article class="work-card w6 reveal"><div class="work-art"><div class="project-visual shot"><img src="assets/work-manara.png" alt="مدارس منارة سام الحديثة — نظام إدارة مدرسة"></div></div><div class="work-meta"><span>نظام مدرسي + تطبيق أندرويد</span><h3>مدارس منارة سام</h3><span class="work-go" aria-hidden="true">←</span></div><a class="work-link" href="work.html" aria-label="مدارس منارة سام الحديثة"></a></article>
+      <article class="work-card w7 reveal"><div class="work-art"><div class="project-visual shot"><img src="assets/work-smartwifi.png" alt="Smart WiFi — نظام إدارة الواي فاي والكروت"></div></div><div class="work-meta"><span>نظام إدارة شبكات وكروت</span><h3>Smart WiFi</h3><span class="work-go" aria-hidden="true">←</span></div><a class="work-link" href="work.html" aria-label="Smart WiFi"></a></article>
+      <article class="work-card w8 reveal"><div class="work-art"><div class="project-visual shot"><img src="assets/work-smart-school.png" alt="Smart School — نظام إدارة المدارس"></div></div><div class="work-meta"><span>نظام مدرسي + جدول ذكي</span><h3>Smart School</h3><span class="work-go" aria-hidden="true">←</span></div><a class="work-link" href="work.html" aria-label="Smart School"></a></article>
+      <article class="work-card w9 reveal"><div class="work-art"><div class="project-visual shot"><img src="assets/work-zahraa.png" alt="الزهراء فاشن — متجر أزياء نسائية"></div></div><div class="work-meta"><span>متجر إلكتروني + تطبيق ويب</span><h3>الزهراء فاشن</h3><span class="work-go" aria-hidden="true">←</span></div><a class="work-link" href="work.html" aria-label="الزهراء فاشن"></a></article>
+    </div>
+  </div>
+<div class="container reveal"><a class="text-link" href="work.html">استعرض كل الأعمال <span>←</span></a></div>
+  </section>
+
+<section class="section why" id="why">
+  <div class="container">
+    <div class="why-panel reveal">
+      <div class="why-head">
+        <div class="eyebrow"><span class="dot"></span> لماذا كريتيف ميديا</div>
+        <h2>شريك إبداعي <span class="gold">يفهم طموحك</span></h2>
+      </div>
+      <div class="why-grid">
+        <div class="why-item"><span>01</span><h3>فريق متخصص ومبدع</h3><p>خبرات متنوعة في التصميم والتسويق والإنتاج.</p></div>
+        <div class="why-item"><span>02</span><h3>أفكار تناسب هويتك</h3><p>لا نكرر القوالب، بل نبتكر ما يشبه علامتك.</p></div>
+        <div class="why-item"><span>03</span><h3>جودة عالية في التنفيذ</h3><p>اهتمام بالتفاصيل من أول فكرة حتى التسليم.</p></div>
+        <div class="why-item"><span>04</span><h3>التزام بالمواعيد والنتائج</h3><p>خطة واضحة ومواعيد نلتزم بها حتى النهاية.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section contact" id="contact">
+  <div class="container contact-grid">
+    <div class="contact-copy reveal">
+      <div class="eyebrow"><span class="dot"></span> ابدأ الآن</div>
+      <h2>فكرتك تستحق<br><span class="gold">تنفيذاً استثنائياً</span></h2>
+      <p>أخبرنا بما تحتاجه وسنعود إليك بعرض واضح يناسب مشروعك.</p>
+      <div class="contact-cards">
+        <a class="contact-card" href="tel:+967773201030" dir="ltr"><span class="cc-ic">☎</span><div><small>اتصل أو واتساب</small><b>773201030</b></div></a>
+        <div class="contact-card"><span class="cc-ic">⌖</span><div><small>موقعنا</small><b>صنعاء — شارع هايل</b></div></div>
+        <div class="contact-card"><span class="cc-ic">◎</span><div><small>تابعنا</small><b dir="ltr">@creativemedia</b></div></div>
+      </div>
+    </div>
+    <form class="quote-form reveal" id="quoteForm">
+      <h3>اطلب عرض سعر</h3>
+      <label>الاسم<input type="text" id="qName" placeholder="اسمك الكريم" required></label>
+      <label>الخدمة المطلوبة
+        <select id="qService">
+          <option>هوية بصرية</option><option>إعلان وتسويق</option><option>إدارة محتوى</option><option>إنتاج مرئي</option><option>إدارة صفحات التواصل الاجتماعي والحملات الإعلانية</option><option>تصميم جرافيك</option><option>تجهيز صفحات الهبوط</option><option>أكثر من خدمة</option>
+        </select>
+      </label>
+      <label>تفاصيل المشروع<textarea id="qMsg" rows="4" placeholder="اكتب فكرتك أو ما تحتاجه..."></textarea></label>
+      <button type="submit" class="btn btn-gold full">أرسل عبر واتساب <span>←</span></button>
+      <small class="form-note">سيفتح واتساب برسالة جاهزة، ويمكنك تعديلها قبل الإرسال.</small>
+    </form>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <img src="assets/logo.png" alt="Creative Media" class="footer-logo">
+      <p>نصنع الإبداع ونصنع الفرص.<br>تصميم · إعلام · حلول إبداعية.</p>
+    </div>
+    <div class="footer-links">
+      <h4>روابط سريعة</h4>
+      <a href="services.html">خدماتنا</a><a href="work.html">أعمالنا</a><a href="packages.html">الباقات</a><a href="about.html">عن الشركة</a><a href="contact.html">تواصل معنا</a>
+      <a href="portal.html">بوابة العملاء</a>
+    </div>
+    <div class="footer-contact">
+      <h4>تواصل</h4>
+      <a href="tel:+967773201030" dir="ltr">+967 773 201 030</a>
+      <span>صنعاء — شارع هايل</span>
+      <span dir="ltr">@creativemedia</span>
+    </div>
+  </div>
+  <div class="container footer-bottom"><span>© 2026 Creative Media. جميع الحقوق محفوظة.</span><span>تصميم وتطوير Creative Media</span></div>
+</footer>
+
+<nav class="mobile-app-nav" aria-label="تنقل التطبيق">
+<a href="#home" data-mnav="home"><span>⌂</span><small>الرئيسية</small></a>
+<a href="#services" data-mnav="services"><span>✦</span><small>الخدمات</small></a>
+<a href="work.html" data-mnav="work"><span>▣</span><small>أعمالنا</small></a>
+<a href="#contact" data-mnav="contact"><span>＋</span><small>اطلب مشروع</small></a>
+<a href="portal.html" data-mnav="portal"><span>◉</span><small>بوابة العملاء</small></a>
+</nav>
+
+<a class="wa-float" href="https://wa.me/967773201030?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20Creative%20Media" target="_blank" rel="noopener" aria-label="واتساب">
+<svg viewBox="0 0 32 32"><path d="M16 3a12.7 12.7 0 00-11 19.2L3 29l7-1.9A12.7 12.7 0 1016 3zm0 22.8c-2 0-3.9-.5-5.6-1.6l-.4-.2-4.1 1.1 1.1-4-.3-.4A10.2 10.2 0 1116 25.8zm5.8-7.6c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.4 8.4 0 01-4.2-3.7c-.3-.5.3-.5.9-1.7.1-.2 0-.5 0-.7l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4a3.7 3.7 0 00-1.2 2.8 6.5 6.5 0 001.4 3.4 14.8 14.8 0 005.7 5c2.2.9 3.2 1 4.4.8a3.4 3.4 0 002.3-1.6 2.8 2.8 0 00.2-1.6c-.1-.2-.3-.3-.7-.5z"/></svg>
+</a>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "name": "Creative Media | كريتيف ميديا",
+  "short_name": "Creative Media",
+  "description": "تصميم · إعلام · حلول إبداعية — موقع وتطبيق Creative Media",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f6f2",
+  "theme_color": "#12243b",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/logo.png",
+      "sizes": "800x312",
+      "type": "image/jpeg"
+    }
+  ]
+}

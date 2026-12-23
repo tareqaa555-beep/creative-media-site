@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'">
+<title>إدارة طلبات العملاء | Creative Media</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#030914">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="portal.css">
+</head>
+<body class="admin-page">
+<header class="admin-header">
+  <div class="container">
+    <a class="brand" href="index.html" aria-label="Creative Media"><span class="brand-mark"><img src="assets/logo-mark.png" alt="Creative Media"></span><span class="brand-text"><b>Creative</b><i>Media</i></span></a>
+    <a class="admin-back" href="index.html">العودة للموقع <span>←</span></a>
+  </div>
+</header>
+
+<main class="admin-main container">
+  <section class="portal-card admin-login" id="adminLogin">
+    <div class="lock">🔒</div>
+    <h2>لوحة إدارة الطلبات</h2>
+    <p>ادخل بكلمة المرور لعرض طلبات بوابة العملاء وتحديث رحلة كل مشروع.</p>
+    <form id="adminLoginForm" class="portal-form" novalidate>
+      <label>كلمة المرور<input type="password" id="adminPass" autocomplete="current-password" required></label>
+      <div class="portal-msg error" id="loginMsg" role="alert" hidden></div>
+      <button type="submit" class="btn btn-gold full" id="loginBtn">دخول <span>←</span></button>
+    </form>
+  </section>
+
+  <section id="adminDash" hidden>
+    <div class="admin-title">
+      <div>
+        <div class="eyebrow"><span class="dot"></span> لوحة الإدارة</div>
+        <h1>طلبات العملاء</h1>
+        <p>متابعة الطلبات القادمة من البوابة وتحديث مرحلتها وما يراه العميل.</p>
+      </div>
+    </div>
+
+    <div class="admin-stats">
+      <div class="admin-stat"><small>إجمالي الطلبات</small><b id="statTotal">0</b></div>
+      <div class="admin-stat"><small>طلبات جديدة</small><b id="statNew">0</b></div>
+      <div class="admin-stat"><small>قيد التنفيذ</small><b id="statActive">0</b></div>
+      <div class="admin-stat"><small>مكتملة</small><b id="statDone">0</b></div>
+    </div>
+
+    <div class="admin-bar">
+      <input type="search" id="adminSearch" placeholder="ابحث بالاسم أو الكود أو الجوال...">
+      <select id="adminFilter" aria-label="تصفية حسب الحالة">
+        <option value="">كل الحالات</option>
+        <option value="جديد">استلام الطلب</option>
+        <option value="قيد المراجعة">مراجعة الطلب</option>
+        <option value="عرض سعر">عرض السعر</option>
+        <option value="قيد التنفيذ">التنفيذ</option>
+        <option value="مراجعة">مراجعة العميل</option>
+        <option value="مكتمل">التسليم</option>
+      </select>
+      <button type="button" class="admin-btn" id="refreshBtn">تحديث</button>
+      <button type="button" class="admin-btn ghost" id="logoutBtn">خروج</button>
+    </div>
+
+    <div class="admin-msg" id="adminMsg" role="alert" hidden></div>
+    <div class="admin-list" id="adminList"></div>
+  </section>
+</main>
+
+<script src="admin-portal.js"></script>
+</body>
+</html>
