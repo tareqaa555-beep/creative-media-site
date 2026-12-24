@@ -84,6 +84,7 @@
     widgetBtn: $("#widgetBtn"), widgetModal: $("#widgetModal"), widgetCode: $("#widgetCode"), widgetCopy: $("#widgetCopy"), widgetClose: $("#widgetClose"),
     templatesBtn: $("#templatesBtn"), templatesModal: $("#templatesModal"), templatesList: $("#templatesList"), templatesClose: $("#templatesClose"),
     docsBtn: $("#docsBtn"), docsModal: $("#docsModal"), docType: $("#docType"), docClient: $("#docClient"), docAmount: $("#docAmount"), docDetails: $("#docDetails"), docsClose: $("#docsClose"), docsPrint: $("#docsPrint"),
+    accountsModal: $("#accountsModal"), accWebsite: $("#accWebsite"), accFacebook: $("#accFacebook"), accInstagram: $("#accInstagram"), accTiktok: $("#accTiktok"), accTelegram: $("#accTelegram"), accWhatsapp: $("#accWhatsapp"), accNotes: $("#accNotes"), accountsClose: $("#accountsClose"), accountsSave: $("#accountsSave"),
     installBtn: $("#installBtn"),
     installCta: $("#installCta"),
     toast: $("#toast")
@@ -651,6 +652,7 @@
         <table class="admin-table"><thead><tr><th>الموظف</th><th>ردود</th><th>تقييمات</th><th>متوسط</th></tr></thead><tbody>${staffRows || '<tr><td colspan="4" style="color:var(--muted)">ما فيه بيانات كافية بعد</td></tr>'}</tbody></table>
       </div>
       <div class="admin-section"><h4>تقرير الأرباح حسب العميل</h4>${profitSection()}</div>
+      <div class="admin-section"><h4>حسابات العملاء</h4>${accountsSection()}</div>
       <div class="admin-section"><h4>متابعة العملاء (مرّ 3 أيام)</h4>
         ${staleLeads().length ? staleLeads().map(l => `<div class="task-item" style="margin-bottom:6px"><div class="task-body"><div class="task-title">${escapeHtml(l.name)}</div><div class="task-meta"><span dir="ltr">${escapeHtml(l.phone || "بدون رقم")}</span><span>آخر تواصل: ${new Date(l.lastAt).toLocaleDateString("ar-YE", { day: "numeric", month: "short" })}</span></div></div><button type="button" class="msg-action" data-follow="${escapeHtml(l.key)}">واتساب متابعة</button></div>`).join("") : '<div class="library-empty">ولا عميل يحتاج متابعة حالياً.</div>'}
       </div>
@@ -1510,6 +1512,7 @@
   function closeWidget() { els.widgetModal.classList.add("hidden"); }
 
   const INVOICE_STORE = "cm_team_invoices";
+  const ACCOUNTS_STORE = "cm_team_accounts";
   const MESSAGE_TEMPLATES = [
     { id: "welcome", name: "ترحيب بعميل جديد", text: "مرحباً {name} 👋\nنحن من فريق Creative Media للتصميم والإعلام والحلول الذكية.\nسعداء بتواصلكم معنا، جاهزين نسمع فكرتكم ونجهز لكم العرض المناسب." },
     { id: "quote", name: "عرض سعر", text: "مرحباً {name}،\nشكراً لثقتكم بـ Creative Media.\nنرفق لكم عرض السعر للخدمة المطلوبة، ويشمل:\n• \n• \nالمدة: \nالسعر: تبدأ من ... ريال\nالعرض ساري لمدة 7 أيام. جاهزين لأي استفسار." },
@@ -1656,6 +1659,28 @@
     }
   }
 
+  function accountsKey() { const p = getClientProfile(); return ((p.phone || p.name || "default").trim()); }
+  function getAllAccounts() { return readJSON(ACCOUNTS_STORE, {}) || {}; }
+  function openAccounts() {
+    const all = getAllAccounts(); const a = all[accountsKey()] || {};
+    els.accWebsite.value = a.website || ""; els.accFacebook.value = a.facebook || ""; els.accInstagram.value = a.instagram || "";
+    els.accTiktok.value = a.tiktok || ""; els.accTelegram.value = a.telegram || ""; els.accWhatsapp.value = a.whatsapp || ""; els.accNotes.value = a.notes || "";
+    els.accountsModal.classList.remove("hidden");
+  }
+  function closeAccounts() { els.accountsModal.classList.add("hidden"); }
+  function saveAccounts() {
+    const all = getAllAccounts();
+    all[accountsKey()] = { website: els.accWebsite.value.trim(), facebook: els.accFacebook.value.trim(), instagram: els.accInstagram.value.trim(), tiktok: els.accTiktok.value.trim(), telegram: els.accTelegram.value.trim(), whatsapp: els.accWhatsapp.value.trim(), notes: els.accNotes.value.trim(), updatedAt: Date.now() };
+    saveJSON(ACCOUNTS_STORE, all); closeAccounts(); toast("تم حفظ حسابات العميل");
+  }
+  function accountsSection() {
+    const all = getAllAccounts(); const entries = Object.entries(all); if (!entries.length) return '<div class="library-empty">ما فيه حسابات عملاء محفوظة بعد.</div>';
+    return entries.map(([k, a]) => {
+      const links = [["موقع", a.website], ["فيسبوك", a.facebook], ["إنستغرام", a.instagram], ["تيك توك", a.tiktok], ["تلغرام", a.telegram], ["واتساب", a.whatsapp]].filter(x => x[1]);
+      return '<div class="task-item" style="margin-bottom:6px"><div class="task-body"><div class="task-title">' + escapeHtml(a.name || k) + '</div><div class="task-meta">' + (links.length ? links.map(x => '<span>' + escapeHtml(x[0]) + ': ' + escapeHtml(x[1]) + '</span>').join("") : '<span>لا روابط</span>') + '</div></div></div>';
+    }).join("");
+  }
+
   /* ---------- Event wiring ---------- */
   function init() {
     setupPWA();
@@ -1714,6 +1739,9 @@
     if (els.docsClose) els.docsClose.addEventListener("click", closeDocs);
     if (els.docsPrint) els.docsPrint.addEventListener("click", printDoc);
     if (els.docsModal) els.docsModal.addEventListener("click", (e) => { if (e.target === els.docsModal) closeDocs(); });
+    if (els.accountsClose) els.accountsClose.addEventListener("click", closeAccounts);
+    if (els.accountsSave) els.accountsSave.addEventListener("click", saveAccounts);
+    if (els.accountsModal) els.accountsModal.addEventListener("click", (e) => { if (e.target === els.accountsModal) closeAccounts(); });
 
     // Bottom navigation
     const bnChat = $("#bnChat"), bnLibrary = $("#bnLibrary"), bnTasks = $("#bnTasks"), bnAdmin = $("#bnAdmin"), bnMore = $("#bnMore"), moreSheet = $("#moreSheet"), moreClose = $("#moreClose");
@@ -1735,6 +1763,7 @@
         else if (act === "docs") openDocs();
         else if (act === "profile") openClient();
         else if (act === "widget") openWidget();
+        else if (act === "accounts") openAccounts();
         else if (act === "settings") openSettings();
       }));
     }

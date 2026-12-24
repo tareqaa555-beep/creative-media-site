@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Creative Team">
-<link rel="stylesheet" href="team.css?v=6">
+<link rel="stylesheet" href="team.css?v=7">
 <script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
 </head>
@@ -346,13 +346,35 @@
       <button type="button" data-more="docs">فاتورة / عقد</button>
       <button type="button" data-more="profile">ملف العميل</button>
       <button type="button" data-more="widget">ودجت الموقع</button>
+      <button type="button" data-more="accounts">حسابات العملاء</button>
       <button type="button" data-more="settings">الإعدادات</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="accountsModal">
+  <div class="modal modal-wide">
+    <h3>حسابات العميل</h3>
+    <p>احفظ روابط وحسابات العميل لمتابعة وإدارة النشر. لا تضع كلمات المرور هنا؛ الربط الرسمي يتم لاحقاً لكل منصة.</p>
+    <div class="task-form-row">
+      <div><label for="accWebsite">الموقع الإلكتروني</label><input id="accWebsite" type="url" dir="ltr" placeholder="https://..."></div>
+      <div><label for="accFacebook">فيسبوك</label><input id="accFacebook" type="text" dir="ltr" placeholder="رابط الصفحة"></div>
+      <div><label for="accInstagram">إنستغرام</label><input id="accInstagram" type="text" dir="ltr" placeholder="@account"></div>
+      <div><label for="accTiktok">تيك توك</label><input id="accTiktok" type="text" dir="ltr" placeholder="@account"></div>
+      <div><label for="accTelegram">تلغرام</label><input id="accTelegram" type="text" dir="ltr" placeholder="@channel أو بوت"></div>
+      <div><label for="accWhatsapp">واتساب</label><input id="accWhatsapp" type="tel" dir="ltr" placeholder="9677xxxxxxxx"></div>
+    </div>
+    <label for="accNotes">ملاحظات الإدارة والنشر</label>
+    <textarea id="accNotes" rows="3" placeholder="أوقات النشر، الصلاحيات، مسؤول الحساب..."></textarea>
+    <div class="modal-actions">
+      <button type="button" class="ghost-btn" id="accountsClose">إغلاق</button>
+      <button type="button" class="primary-btn" id="accountsSave">حفظ الحسابات</button>
     </div>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 <script src="config.js"></script>
-<script src="team.js?v=6"></script>
+<script src="team.js?v=7"></script>
 </body>
 </html>
