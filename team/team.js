@@ -79,6 +79,7 @@
     libraryModal: $("#libraryModal"),
     libraryList: $("#libraryList"),
     libraryClose: $("#libraryClose"),
+    staffModal: $("#staffModal"), staffSheetList: $("#staffSheetList"), staffClose: $("#staffClose"),
     clientModal: $("#clientModal"),
     clientName: $("#clientName"),
     clientPhone: $("#clientPhone"),
@@ -167,6 +168,24 @@
     els.staffList.querySelectorAll("[data-staff]").forEach(btn => {
       btn.addEventListener("click", () => toggleDirect(btn.dataset.staff));
     });
+    if (els.staffSheetList) {
+      els.staffSheetList.innerHTML = STAFF.filter(s => !s.hidden).map(s => {
+        const active = state.activeDirect === s.id || state.typingStaff === s.id;
+        return `<button type="button" class="sstaff-item${active ? " active" : ""}" data-sheet-staff="${s.id}">
+          ${avatarHTML(s)}
+          <span class="staff-meta"><span class="staff-name">${escapeHtml(s.name)}</span><span class="staff-role">${escapeHtml(s.role)}</span></span>
+          ${s.direct ? '<span class="staff-direct-mark">مباشر</span>' : ""}
+        </button>`;
+      }).join("");
+      els.staffSheetList.querySelectorAll("[data-sheet-staff]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (!byId[btn.dataset.sheetStaff]?.direct) return;
+          toggleDirect(btn.dataset.sheetStaff);
+          closeStaffSheet();
+          const chatBn = document.getElementById("bnChat"); if (chatBn) chatBn.click();
+        });
+      });
+    }
   }
 
   function toggleDirect(id) {
@@ -445,6 +464,13 @@
   }
   function openLibrary() { renderLibrary(); els.libraryModal.classList.remove("hidden"); }
   function closeLibrary() { els.libraryModal.classList.add("hidden"); }
+  function openStaffSheet() {
+    if (!els.staffModal) return;
+    renderStaff();
+    ["chatsModal","libraryModal","calendarModal","adminModal","clientModal","settingsModal","quickModal","imageModal","templatesModal","docsModal","widgetModal"].forEach(m => { const el = document.getElementById(m); if (el) el.classList.add("hidden"); });
+    els.staffModal.classList.remove("hidden");
+  }
+  function closeStaffSheet() { if (els.staffModal) els.staffModal.classList.add("hidden"); }
 
   function downloadText(text, filename) {
     const blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
@@ -2284,10 +2310,14 @@
     if (els.accountsModal) els.accountsModal.addEventListener("click", (e) => { if (e.target === els.accountsModal) closeAccounts(); });
 
     // Bottom navigation
-    const bnChat = $("#bnChat"), bnLibrary = $("#bnLibrary"), bnTasks = $("#bnTasks"), bnAdmin = $("#bnAdmin"), bnMore = $("#bnMore"), moreSheet = $("#moreSheet"), moreClose = $("#moreClose");
+    const bnChat = $("#bnChat"), bnLibrary = $("#bnLibrary"), bnStaff = $("#bnStaff"), bnTasks = $("#bnTasks"), bnAdmin = $("#bnAdmin"), bnMore = $("#bnMore"), moreSheet = $("#moreSheet"), moreClose = $("#moreClose");
     const setBn = (id) => document.querySelectorAll(".bn-item").forEach(b => b.classList.toggle("active", b.id === id));
-    if (bnChat) bnChat.addEventListener("click", () => { setBn("bnChat"); ["chatsModal","libraryModal","calendarModal","adminModal","clientModal","settingsModal","quickModal","imageModal","templatesModal","docsModal","widgetModal"].forEach(m => { const el = document.getElementById(m); if (el) el.classList.add("hidden"); }); if (moreSheet) moreSheet.classList.add("hidden"); els.input.focus(); });
-    if (bnLibrary) bnLibrary.addEventListener("click", () => { setBn("bnLibrary"); openLibrary(); });
+    if (bnChat) bnChat.addEventListener("click", () => { setBn("bnChat"); ["chatsModal","libraryModal","staffModal","calendarModal","adminModal","clientModal","settingsModal","quickModal","imageModal","templatesModal","docsModal","widgetModal"].forEach(m => { const el = document.getElementById(m); if (el) el.classList.add("hidden"); }); if (moreSheet) moreSheet.classList.add("hidden"); els.input.focus(); });
+    if (bnStaff) bnStaff.addEventListener("click", () => { setBn("bnStaff"); openStaffSheet(); });
+    if (els.staffClose) els.staffClose.addEventListener("click", () => { closeStaffSheet(); setBn("bnChat"); if (els.input) els.input.focus(); });
+    if (els.staffModal) els.staffModal.addEventListener("click", (e) => { if (e.target === els.staffModal) { closeStaffSheet(); setBn("bnChat"); } });
+    if (document.body.classList.contains("client-mode")) { setBn("bnChat"); ["chatsModal","libraryModal","staffModal","calendarModal","adminModal","clientModal","settingsModal","quickModal","imageModal","templatesModal","docsModal","widgetModal"].forEach(m => { const el = document.getElementById(m); if (el) el.classList.add("hidden"); }); }
+    if (bnLibrary) bnLibrary.addEventListener("click", () => { setBn("bnLibrary"); if (els.staffModal) els.staffModal.classList.add("hidden"); openLibrary(); });
     if (bnTasks) bnTasks.addEventListener("click", () => { setBn("bnTasks"); openCalendar(); });
     if (bnAdmin) bnAdmin.addEventListener("click", () => { setBn("bnAdmin"); openAdmin(); });
     if (bnMore) bnMore.addEventListener("click", () => { setBn("bnMore"); if (moreSheet) moreSheet.classList.toggle("hidden"); });

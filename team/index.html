@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Creative Team">
-<link rel="stylesheet" href="team.css?v=36">
+<link rel="stylesheet" href="team.css?v=37">
 <script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
 </head>
@@ -171,13 +171,24 @@
   </div>
 </div>
 
+<div class="modal-backdrop hidden" id="staffModal">
+  <div class="modal modal-wide">
+    <h3>فريق العمل</h3>
+    <p>اختر موظفاً لتتحدث معه مباشرة، أو اكتب طلبك للفريق كامل.</p>
+    <div class="staff-sheet-list" id="staffSheetList"></div>
+    <div class="modal-actions">
+      <button type="button" class="primary-btn" id="staffClose">رجوع للدردشة</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop hidden" id="libraryModal">
   <div class="modal modal-wide">
     <h3>مشروعي</h3>
     <p>كل طلب ومخرج ومعاينة ونسخة سابقة محفوظة هنا في مشروعك، تقدر تفتحه أو تحمّله أو ترسله.</p>
     <div class="library-list" id="libraryList"></div>
     <div class="modal-actions">
-      <button type="button" class="primary-btn" id="libraryClose">إغلاق</button>
+      <button type="button" class="primary-btn" id="libraryClose">رجوع للدردشة</button>
     </div>
   </div>
 </div>
@@ -354,6 +365,7 @@
 
 <nav class="bottom-nav" id="bottomNav" aria-label="التنقل الرئيسي">
   <button type="button" class="bn-item active" id="bnChat" aria-label="الدردشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.3 8.9 8.9 0 0 1-3.8-.8L3 20l1.1-5.1A8.2 8.2 0 0 1 3.5 11.5 8.4 8.4 0 0 1 12 3.2a8.4 8.4 0 0 1 9 8.3z"/></svg><small>الدردشة</small></button>
+  <button type="button" class="bn-item" id="bnStaff" aria-label="فريق العمل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19"/><circle cx="10" cy="8" r="3.2"/><path d="M20 19v-1.4a3.2 3.2 0 0 0-2.5-3.1"/><path d="M15.6 5.2a3.2 3.2 0 0 1 0 5.6"/></svg><small>فريق العمل</small></button>
   <button type="button" class="bn-item" id="bnLibrary" aria-label="المكتبة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.2h7.5A2.5 2.5 0 0 1 21 9.7v8.3a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18z"/></svg><small>مشروعي</small></button>
   <button type="button" class="bn-item" id="bnTasks" aria-label="المهام"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="m8.3 12.2 2.5 2.5 4.9-5"/></svg><small>المهام</small></button>
   <button type="button" class="bn-item" id="bnAdmin" aria-label="الإدارة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10m5.3 10V4.5M14.7 20v-7m5.3 7V7.5"/></svg><small>الإدارة</small></button>
@@ -398,7 +410,7 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="config.js?v=36"></script>
-<script src="team.js?v=36"></script>
+<script src="config.js?v=37"></script>
+<script src="team.js?v=37"></script>
 </body>
 </html>

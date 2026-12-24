@@ -594,3 +594,23 @@ body.client-mode .bottom-nav{grid-template-columns:repeat(2,1fr)}
 body.client-mode .status-chips button{pointer-events:none}
 body.client-mode .stale-lead{display:none}
 body.client-mode #clientModal .task-form-row{display:none}
+
+
+/* client edition: مشروعي as a full-screen page above the bottom bar */
+body.client-mode #libraryModal{z-index:90;padding:0;place-items:stretch;background:#f7f6f2;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.client-mode #libraryModal .modal{max-width:none;width:100%;height:100%;max-height:100%;border-radius:0;border:0;box-shadow:none;padding:22px 18px calc(18px + env(safe-area-inset-bottom))}
+body.client-mode #libraryModal .library-list{flex:1;overflow:auto}
+body.client-mode #libraryModal .modal-actions{flex-shrink:0;margin-top:12px}
+
+body.client-mode .bottom-nav{grid-template-columns:repeat(3,1fr)}
+body.client-mode #staffModal{z-index:90;padding:0;place-items:stretch;background:#f7f6f2;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.client-mode #staffModal .modal{max-width:none;width:100%;height:100%;max-height:100%;border-radius:0;border:0;box-shadow:none;padding:22px 18px calc(18px + env(safe-area-inset-bottom))}
+.staff-sheet-list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.sstaff-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:#fff;border:1px solid rgba(18,36,59,.08);color:#12243b;width:100%;text-align:start;font:inherit;cursor:pointer}
+.sstaff-item .avatar{width:42px;height:42px;flex-basis:42px;font-size:14px}
+.sstaff-item .staff-meta{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.sstaff-item .staff-name{font-size:13.5px;font-weight:800;color:#12243b;line-height:1.35}
+.sstaff-item .staff-role{font-size:11px;color:#6b7789;line-height:1.4}
+.sstaff-item .staff-direct-mark{font-size:10px;padding:3px 8px;border-radius:999px;background:rgba(185,138,46,.14);color:#8a6519;font-weight:700}
+.sstaff-item.active{border-color:#b98a2e;box-shadow:0 0 0 2px rgba(185,138,46,.25)}
+@media(max-width:920px){body.client-mode .sidebar{display:none}}
