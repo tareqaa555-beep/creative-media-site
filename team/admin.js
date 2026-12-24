@@ -491,11 +491,76 @@
     }
   }
 
+  /* ---------- Payments & approvals ---------- */
+  function renderPayments() {
+    const pays = read("cm_team_payments", []) || [];
+    const chats = read("cm_team_chats", []) || [];
+    const lib = (read("cm_team_library", []) || []).filter(x => x && x.type === "project");
+    const statusLabel = { working: "قيد التجهيز", review: "بانتظار الموافقة", ready: "جاهز" };
+    const rows = [];
+    chats.forEach(c => { if (c.status === "review" || c.status === "ready") rows.push({ kind: "chat", id: c.id, client: c.client || c.title || "عميل", title: c.title || "طلب", status: c.status, at: c.updatedAt || c.createdAt || 0 }); });
+    lib.forEach(p => { if (p.status === "review" || p.status === "ready") rows.push({ kind: "project", id: p.id, client: p.name || "عميل", title: "مشروع " + (p.name || ""), status: p.status, at: p.updatedAt || p.at || 0 }); });
+    const seen = {}; const approvals = rows.filter(r => { const k = r.client + "|" + r.kind; if (seen[k]) return false; seen[k] = 1; return true; });
+    const apprHtml = approvals.length ? approvals.map(r => `<tr><td>${esc(r.client)}</td><td>${esc(r.title)}</td><td><span class="badge ${r.status === "ready" ? "on" : ""}">${esc(statusLabel[r.status] || r.status)}</span></td><td>${fmtDate(r.at)}</td><td><button type="button" class="btn gold sm" data-appr-ok="${esc(r.client)}">اعتماد العمل</button> <button type="button" class="btn ghost sm" data-appr-edit="${esc(r.client)}">إرجاع للتعديل</button></td></tr>`).join("") : '<tr><td colspan="5" style="color:var(--muted)">ما فيه أعمال بانتظار الموافقة</td></tr>';
+    const payRows = pays.length ? pays.map(p => `<tr><td>${esc(p.client || "—")}</td><td>${esc(num(p.amount))} ريال</td><td>${esc(p.method || "—")}</td><td>${esc(p.note || "")}</td><td><span class="badge ${p.status === "approved" ? "on" : ""}">${p.status === "approved" ? "معتمد" : p.status === "rejected" ? "مرفوض" : "بانتظار الاعتماد"}</span></td><td>${fmtDate(p.at)}</td><td>${p.status === "approved" ? "" : `<button type="button" class="btn gold sm" data-pay-ok="${esc(p.id)}">اعتماد</button> <button type="button" class="btn ghost sm" data-pay-no="${esc(p.id)}">رفض</button>`} <button type="button" class="btn danger sm" data-pay-del="${esc(p.id)}">حذف</button></td></tr>`).join("") : '<tr><td colspan="7" style="color:var(--muted)">ما فيه دفعات مسجلة</td></tr>';
+    const totalApproved = pays.filter(p => p.status === "approved").reduce((a, p) => a + Number(p.amount || 0), 0);
+    const totalPending = pays.filter(p => p.status !== "approved" && p.status !== "rejected").reduce((a, p) => a + Number(p.amount || 0), 0);
+    return `<div class="section-title"><div><h2>الدفعات والموافقات</h2><p>راجع أعمال الوكلاء واعتمدها، وسجّل دفعات العملاء واعتمدها.</p></div></div>
+      <div class="stats-row"><div class="stat"><b>${esc(num(totalApproved))}</b><span>مدفوعات معتمدة (ريال)</span></div><div class="stat"><b>${esc(num(totalPending))}</b><span>بانتظار الاعتماد (ريال)</span></div><div class="stat"><b>${esc(approvals.filter(a => a.status === "review").length)}</b><span>عمل بانتظار موافقتك</span></div></div>
+      <div class="card"><div class="card-head"><b>الموافقة على الأعمال</b></div>
+        <div class="table-wrap"><table><thead><tr><th>العميل</th><th>الطلب</th><th>الحالة</th><th>التاريخ</th><th>القرار</th></tr></thead><tbody>${apprHtml}</tbody></table></div>
+      </div>
+      <div class="card"><div class="card-head"><b>تسجيل دفعة جديدة</b></div>
+        <div class="grid">
+          <label class="field">العميل<input id="payClient" placeholder="اسم العميل"></label>
+          <label class="field">المبلغ (ريال)<input id="payAmount" type="number" inputmode="numeric" placeholder="0"></label>
+          <label class="field">طريقة الدفع<select id="payMethod"><option>كاش</option><option>تحويل</option><option>جوالي</option><option>ون كاش</option><option>أخرى</option></select></label>
+          <label class="field">ملاحظة<input id="payNote" placeholder="رقم الحوالة أو ملاحظة"></label>
+        </div>
+        <div class="list-actions"><button type="button" class="btn gold" id="addPayBtn">تسجيل الدفعة</button></div>
+      </div>
+      <div class="card"><div class="card-head"><b>سجل الدفعات</b></div>
+        <div class="table-wrap"><table><thead><tr><th>العميل</th><th>المبلغ</th><th>الطريقة</th><th>ملاحظة</th><th>الحالة</th><th>التاريخ</th><th></th></tr></thead><tbody>${payRows}</tbody></table></div>
+      </div>`;
+  }
+  function setApproval(client, status) {
+    const chats = (read("cm_team_chats", []) || []).map(c => { if ((c.client || c.title || "عميل") === client) c.status = status; return c; });
+    write("cm_team_chats", chats);
+    const lib = (read("cm_team_library", []) || []).map(p => { if (p && p.type === "project" && (p.name || "عميل") === client) p.status = status; return p; });
+    write("cm_team_library", lib);
+    const cur = read("cm_team_client", {}) || {};
+    if ((cur.name || "") === client) write("cm_team_status", status);
+    toast(status === "ready" ? "تم اعتماد العمل: " + client : "رجع العمل للتعديل: " + client);
+    render("payments");
+  }
+  function wirePayments() {
+    const add = $("#addPayBtn");
+    if (add) add.addEventListener("click", () => {
+      const client = $("#payClient").value.trim(); const amount = Number($("#payAmount").value || 0);
+      if (!client || amount <= 0) { toast("اكتب اسم العميل والمبلغ"); return; }
+      const pays = read("cm_team_payments", []) || [];
+      pays.unshift({ id: "pay-" + Date.now(), client, amount, method: $("#payMethod").value, note: $("#payNote").value.trim(), status: "pending", at: Date.now() });
+      write("cm_team_payments", pays.slice(0, 300)); toast("تم تسجيل الدفعة"); render("payments");
+    });
+    document.querySelectorAll("[data-appr-ok]").forEach(b => b.addEventListener("click", () => setApproval(b.dataset.apprOk, "ready")));
+    document.querySelectorAll("[data-appr-edit]").forEach(b => b.addEventListener("click", () => setApproval(b.dataset.apprEdit, "working")));
+    document.querySelectorAll("[data-pay-ok]").forEach(b => b.addEventListener("click", () => {
+      const pays = read("cm_team_payments", []) || []; const p = pays.find(x => x.id === b.dataset.payOk); if (!p) return;
+      p.status = "approved"; p.approvedAt = Date.now(); write("cm_team_payments", pays);
+      const cur = read("cm_team_client", {}) || {};
+      if (cur.name === p.client) { cur.paid = Number(cur.paid || 0) + Number(p.amount || 0); write("cm_team_client", cur); }
+      toast("تم اعتماد الدفعة"); render("payments");
+    }));
+    document.querySelectorAll("[data-pay-no]").forEach(b => b.addEventListener("click", () => { const pays = read("cm_team_payments", []) || []; const p = pays.find(x => x.id === b.dataset.payNo); if (p) { p.status = "rejected"; write("cm_team_payments", pays); } render("payments"); }));
+    document.querySelectorAll("[data-pay-del]").forEach(b => b.addEventListener("click", () => { if (!confirm("حذف هذه الدفعة؟")) return; write("cm_team_payments", (read("cm_team_payments", []) || []).filter(x => x.id !== b.dataset.payDel)); render("payments"); }));
+  }
+
   /* ---------- Router ---------- */
   const renderers = {
     staff: [renderStaff, wireStaff],
     content: [renderContent, wireContent],
     clients: [renderClients, wireClients],
+    payments: [renderPayments, wirePayments],
     tasks: [renderTasks, wireTasks],
     settings: [renderSettings, wireSettings],
     reports: [renderReports, wireReports]

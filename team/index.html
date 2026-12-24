@@ -12,16 +12,16 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Creative Team">
-<link rel="stylesheet" href="team.css?v=33">
+<link rel="stylesheet" href="team.css?v=34">
 <script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
 </head>
-<body>
+<body class="client-mode">
 <div class="gate" id="gate" aria-modal="true" role="dialog" aria-labelledby="gateTitle">
   <div class="gate-card">
     <img src="../assets/logo-mark.png" alt="Creative Media" class="gate-logo">
     <h1 id="gateTitle">فريق عمل <span>Creative Media</span></h1>
-    <p class="gate-sub">الورشة الداخلية — أدخل كود الدخول</p>
+    <p class="gate-sub">بوابة العميل — أدخل كود الدخول</p>
     <form id="gateForm" autocomplete="off">
       <input id="gateInput" type="password" inputmode="numeric" placeholder="كود الدخول" autocomplete="off" aria-label="كود الدخول" required>
       <button type="submit">دخول</button>
@@ -62,10 +62,10 @@
         </div>
       </div>
       <div class="topbar-actions">
-        <button class="icon-btn" id="libraryBtn" type="button" title="مكتبة مشاريع العملاء" aria-label="مكتبة مشاريع العملاء">
+        <button class="icon-btn" id="libraryBtn" type="button" title="مشروعي" aria-label="مشروعي">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
         </button>
-        <button class="icon-btn" id="profileBtn" type="button" title="ملف العميل" aria-label="ملف العميل">
+        <button class="icon-btn" id="profileBtn" type="button" title="بياناتي" aria-label="بياناتي">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
         </button>
         <button class="icon-btn" id="settingsBtn" type="button" title="إعداد الاتصال" aria-label="إعداد الاتصال">
@@ -173,8 +173,8 @@
 
 <div class="modal-backdrop hidden" id="libraryModal">
   <div class="modal modal-wide">
-    <h3>مكتبة مشاريع العملاء</h3>
-    <p>لكل عميل مشروع كامل: بياناته ومحادثاته ومخرجاته ومهامه وفواتيره، تقدر تفتحه أو تحمّله أو ترسله للعميل.</p>
+    <h3>مشروعي</h3>
+    <p>كل طلب ومخرج ومعاينة ونسخة سابقة محفوظة هنا في مشروعك، تقدر تفتحه أو تحمّله أو ترسله.</p>
     <div class="library-list" id="libraryList"></div>
     <div class="modal-actions">
       <button type="button" class="primary-btn" id="libraryClose">إغلاق</button>
@@ -184,8 +184,8 @@
 
 <div class="modal-backdrop hidden" id="clientModal">
   <div class="modal">
-    <h3>ملف العميل</h3>
-    <p>الفريق يستخدم هذه المعلومات تلقائياً في كل رد عشان تكون النتائج على ذوق العميل.</p>
+    <h3>بياناتي</h3>
+    <p>الفريق يستخدم هذه المعلومات تلقائياً في كل رد عشان تكون النتائج على ذوقك.</p>
     <label for="clientName">اسم النشاط أو العميل</label>
     <input id="clientName" type="text" placeholder="مثال: مطعم بيت الشام">
     <label for="clientPhone">واتساب العميل (اختياري)</label>
@@ -354,7 +354,7 @@
 
 <nav class="bottom-nav" id="bottomNav" aria-label="التنقل الرئيسي">
   <button type="button" class="bn-item active" id="bnChat" aria-label="الدردشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.3 8.9 8.9 0 0 1-3.8-.8L3 20l1.1-5.1A8.2 8.2 0 0 1 3.5 11.5 8.4 8.4 0 0 1 12 3.2a8.4 8.4 0 0 1 9 8.3z"/></svg><small>الدردشة</small></button>
-  <button type="button" class="bn-item" id="bnLibrary" aria-label="المكتبة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.2h7.5A2.5 2.5 0 0 1 21 9.7v8.3a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18z"/></svg><small>المكتبة</small></button>
+  <button type="button" class="bn-item" id="bnLibrary" aria-label="المكتبة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.2h7.5A2.5 2.5 0 0 1 21 9.7v8.3a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18z"/></svg><small>مشروعي</small></button>
   <button type="button" class="bn-item" id="bnTasks" aria-label="المهام"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="m8.3 12.2 2.5 2.5 4.9-5"/></svg><small>المهام</small></button>
   <button type="button" class="bn-item" id="bnAdmin" aria-label="الإدارة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10m5.3 10V4.5M14.7 20v-7m5.3 7V7.5"/></svg><small>الإدارة</small></button>
   <button type="button" class="bn-item" id="bnMore" aria-label="المزيد"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg><small>المزيد</small></button>
@@ -398,7 +398,7 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="config.js?v=33"></script>
-<script src="team.js?v=33"></script>
+<script src="config.js?v=34"></script>
+<script src="team.js?v=34"></script>
 </body>
 </html>

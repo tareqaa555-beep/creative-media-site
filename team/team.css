@@ -586,3 +586,10 @@ body.gated { overflow: hidden; }
 .gate-card.shake { animation: gateShake .4s ease; }
 @keyframes gateShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 50% { transform: translateX(7px); } 75% { transform: translateX(-4px); } }
 
+
+/* client edition: hide internal management tools */
+body.client-mode .tools-strip{display:none!important}
+body.client-mode #settingsBtn,body.client-mode #bnTasks,body.client-mode #bnAdmin,body.client-mode #bnMore{display:none!important}
+body.client-mode .bottom-nav{grid-template-columns:repeat(2,1fr)}
+body.client-mode .status-chips button{pointer-events:none}
+body.client-mode .stale-lead{display:none}
