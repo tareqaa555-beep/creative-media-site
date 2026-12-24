@@ -1,0 +1,1382 @@
+version: "0.6.0"
+kind: "app"
+app:
+  name: "كريتيف ميديا للتصميم والحلول الذكية"
+  mode: "advanced-chat"
+  icon: "🤖"
+  icon_background: "#0F2137"
+  icon_type: "emoji"
+  description: "كريتيف ميديا للتصميم والحلول الذكية: 6 أقسام قوية (مدير إبداعي واستراتيجية وخدمة عملاء، محتوى، تصميم، نشر على المنصات، برمجة، مساعد داخلي) + مراجعة جودة + تنفيذ Ship. يسأل عن الناقص، يستلم الملفات، يسلّم مخرجاً نهائياً."
+  use_icon_as_answer_icon: false
+dependencies: []
+workflow:
+  environment_variables: []
+  conversation_variables: []
+  features:
+    file_upload:
+      enabled: true
+      allowed_file_types:
+        - "image"
+        - "document"
+      allowed_file_extensions:
+        - ".JPG"
+        - ".JPEG"
+        - ".PNG"
+        - ".WEBP"
+        - ".GIF"
+        - ".PDF"
+        - ".DOC"
+        - ".DOCX"
+        - ".PPT"
+        - ".PPTX"
+        - ".XLS"
+        - ".XLSX"
+        - ".TXT"
+        - ".MD"
+      allowed_file_upload_methods:
+        - "local_file"
+        - "remote_url"
+      number_limits: 3
+      image:
+        enabled: true
+        number_limits: 3
+        transfer_methods:
+          - "local_file"
+          - "remote_url"
+      fileUploadConfig:
+        audio_file_size_limit: 50
+        batch_count_limit: 5
+        file_size_limit: 15
+        image_file_size_limit: 10
+        video_file_size_limit: 100
+        workflow_file_upload_limit: 10
+    opening_statement: "أهلاً بك في كريتيف ميديا للتصميم والحلول الذكية 👋\nاكتب طلبك أو أرفق شعارك/صورتك: حملة، محتوى، بوستر، فيديو، نشر على المنصات، تطبيق، نظام، أو استفسار. الفريق يسألك أولاً عن الناقص، ثم يسلّمك مخرجاً جاهزاً (مسودة للمراجعة قبل التسليم النهائي).\nللتنفيذ الفعلي اكتب: نفّذ عبر Ship."
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: true
+    suggested_questions:
+      - "جهّز حملة إعلانية كاملة لمطعم صغير في صنعاء"
+      - "اكتب خطة محتوى شهرية و5 منشورات جاهزة لمتجر ملابس"
+      - "صمّم بوستر إعلان وسكربت فيديو 30 ثانية لمناسباتك"
+      - "جهّز جدول نشر أسبوعي لإنستغرام وفيسبوك بصياغات جاهزة"
+      - "أبي تطبيق جوال لمدرستنا: وش الشاشات والمميزات؟"
+      - "عندي شكوى من عميل متأخر الطلب، جهّز لي رد"
+      - "رتّب لي مهام اليوم ومتابعة عملاء كريتيف ميديا"
+      - "نفّذ عبر Ship: ولّد بوستر لحملة خصومات العيد"
+      - "أرسل اللوجو: اقترح هوية بصرية وألوان"
+    suggested_questions_after_answer:
+      enabled: true
+    text_to_speech:
+      enabled: false
+  graph:
+    edges:
+      - id: "start-source-kb-target"
+        source: "start"
+        target: "kb"
+        sourceHandle: "source"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "start"
+          targetType: "http-request"
+          isInIteration: false
+          isInLoop: false
+      - id: "kb-source-intake-target"
+        source: "kb"
+        target: "intake"
+        sourceHandle: "source"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "http-request"
+          targetType: "llm"
+          isInIteration: false
+          isInLoop: false
+      - id: "intake-source-ifask-target"
+        source: "intake"
+        target: "ifask"
+        sourceHandle: "source"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "llm"
+          targetType: "if-else"
+          isInIteration: false
+          isInLoop: false
+      - id: "ifask-true-ans_intake-target"
+        source: "ifask"
+        target: "ans_intake"
+        sourceHandle: "true"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "if-else"
+          targetType: "answer"
+          isInIteration: false
+          isInLoop: false
+      - id: "ifask-false-router-target"
+        source: "ifask"
+        target: "router"
+        sourceHandle: "false"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "if-else"
+          targetType: "question-classifier"
+          isInIteration: false
+          isInLoop: false
+      - id: "router-strategy-spec_strategy-target"
+        source: "router"
+        target: "spec_strategy"
+        sourceHandle: "strategy"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "question-classifier"
+          targetType: "llm"
+          isInIteration: false
+          isInLoop: false
+      - id: "spec_strategy-source-rev_strategy-target"
+        source: "spec_strategy"
+        target: "rev_strategy"
+        sourceHandle: "source"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "llm"
+          targetType: "llm"
+          isInIteration: false
+          isInLoop: false
+      - id: "rev_strategy-source-ans_strategy-target"
+        source: "rev_strategy"
+        target: "ans_strategy"
+        sourceHandle: "source"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "llm"
+          targetType: "answer"
+          isInIteration: false
+          isInLoop: false
+      - id: "router-content-spec_content-target"
+        source: "router"
+        target: "spec_content"
+        sourceHandle: "content"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "question-classifier"
+          targetType: "llm"
+          isInIteration: false
+          isInLoop: false
+      - id: "spec_content-source-rev_content-target"
+        source: "spec_content"
+        target: "rev_content"
+        sourceHandle: "source"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "llm"
+          targetType: "llm"
+          isInIteration: false
+          isInLoop: false
+      - id: "rev_content-source-ans_content-target"
+        source: "rev_content"
+        target: "ans_content"
+        sourceHandle: "source"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "llm"
+          targetType: "answer"
+          isInIteration: false
+          isInLoop: false
+      - id: "router-design-spec_design-target"
+        source: "router"
+        target: "spec_design"
+        sourceHandle: "design"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "question-classifier"
+          targetType: "llm"
+          isInIteration: false
+          isInLoop: false
+      - id: "spec_design-source-rev_design-target"
+        source: "spec_design"
+        target: "rev_design"
+        sourceHandle: "source"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "llm"
+          targetType: "llm"
+          isInIteration: false
+          isInLoop: false
+      - id: "rev_design-source-ans_design-target"
+        source: "rev_design"
+        target: "ans_design"
+        sourceHandle: "source"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "llm"
+          targetType: "answer"
+          isInIteration: false
+          isInLoop: false
+      - id: "router-publish-spec_publish-target"
+        source: "router"
+        target: "spec_publish"
+        sourceHandle: "publish"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "question-classifier"
+          targetType: "llm"
+          isInIteration: false
+          isInLoop: false
+      - id: "spec_publish-source-rev_publish-target"
+        source: "spec_publish"
+        target: "rev_publish"
+        sourceHandle: "source"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "llm"
+          targetType: "llm"
+          isInIteration: false
+          isInLoop: false
+      - id: "rev_publish-source-ans_publish-target"
+        source: "rev_publish"
+        target: "ans_publish"
+        sourceHandle: "source"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "llm"
+          targetType: "answer"
+          isInIteration: false
+          isInLoop: false
+      - id: "router-tech-spec_tech-target"
+        source: "router"
+        target: "spec_tech"
+        sourceHandle: "tech"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "question-classifier"
+          targetType: "llm"
+          isInIteration: false
+          isInLoop: false
+      - id: "spec_tech-source-rev_tech-target"
+        source: "spec_tech"
+        target: "rev_tech"
+        sourceHandle: "source"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "llm"
+          targetType: "llm"
+          isInIteration: false
+          isInLoop: false
+      - id: "rev_tech-source-ans_tech-target"
+        source: "rev_tech"
+        target: "ans_tech"
+        sourceHandle: "source"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "llm"
+          targetType: "answer"
+          isInIteration: false
+          isInLoop: false
+      - id: "router-internal-spec_internal-target"
+        source: "router"
+        target: "spec_internal"
+        sourceHandle: "internal"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "question-classifier"
+          targetType: "llm"
+          isInIteration: false
+          isInLoop: false
+      - id: "spec_internal-source-rev_internal-target"
+        source: "spec_internal"
+        target: "rev_internal"
+        sourceHandle: "source"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "llm"
+          targetType: "llm"
+          isInIteration: false
+          isInLoop: false
+      - id: "rev_internal-source-ans_internal-target"
+        source: "rev_internal"
+        target: "ans_internal"
+        sourceHandle: "source"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "llm"
+          targetType: "answer"
+          isInIteration: false
+          isInLoop: false
+      - id: "router-ship-spec_ship-target"
+        source: "router"
+        target: "spec_ship"
+        sourceHandle: "ship"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "question-classifier"
+          targetType: "llm"
+          isInIteration: false
+          isInLoop: false
+      - id: "spec_ship-source-rev_ship-target"
+        source: "spec_ship"
+        target: "rev_ship"
+        sourceHandle: "source"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "llm"
+          targetType: "llm"
+          isInIteration: false
+          isInLoop: false
+      - id: "rev_ship-source-ans_ship-target"
+        source: "rev_ship"
+        target: "ans_ship"
+        sourceHandle: "source"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "llm"
+          targetType: "answer"
+          isInIteration: false
+          isInLoop: false
+      - id: "ans_ship-source-ship_hook-target"
+        source: "ans_ship"
+        target: "ship_hook"
+        sourceHandle: "source"
+        targetHandle: "target"
+        type: "custom"
+        zIndex: 0
+        data:
+          sourceType: "answer"
+          targetType: "http-request"
+          isInIteration: false
+          isInLoop: false
+    nodes:
+      - id: "start"
+        type: "custom"
+        width: 244
+        height: 54
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "start"
+          title: "بداية"
+          desc: ""
+          variables: []
+        position:
+          x: 40
+          y: 500
+        positionAbsolute:
+          x: 40
+          y: 500
+      - id: "kb"
+        type: "custom"
+        width: 244
+        height: 98
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "http-request"
+          title: "قاعدة معرفة كريتيف ميديا"
+          desc: "تقرأ أحدث نسخة من موقع الشركة"
+          method: "get"
+          url: "https://raw.githubusercontent.com/tareqaa555-beep/creative-media-site/main/kb-team.txt"
+          authorization:
+            type: "no-auth"
+            config: null
+          headers: ""
+          params: ""
+          body:
+            type: "none"
+            data: []
+          timeout:
+            connect: 10
+            read: 20
+            write: 20
+          ssl_verify: true
+        position:
+          x: 330
+          y: 500
+        positionAbsolute:
+          x: 330
+          y: 500
+      - id: "intake"
+        type: "custom"
+        position:
+          x: 620
+          y: 500
+        positionAbsolute:
+          x: 620
+          y: 500
+        width: 244
+        height: 98
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "llm"
+          title: "ريم الصبري — استقبال واستمارة المشروع"
+          desc: "يسأل عن الناقص أو يجهز البريف"
+          model:
+            provider: "langgenius/openai/openai"
+            name: "gpt-4o-mini"
+            mode: "chat"
+            completion_params:
+              temperature: 0.2
+          prompt_template:
+            - id: "intake-sys"
+              role: "system"
+              text: "أنت ريم الصبري، موظفة الاستقبال في كريتيف ميديا للتصميم والحلول الذكية (Creative Media).\nكريتيف ميديا (Creative Media): شركة يمنية في صنعاء، شارع هايل، واتساب 773201030، شعارها «نصنع الإبداع ونصنع الفرص — تصميم · إعلام · حلول إبداعية»، ألوانها كحلي #12243b وذهبي #b98a2e وعاجي #f7f6f2. خدماتها: الهوية والتصميم الجرافيكي، إدارة المحتوى وصفحات التواصل والحملات الإعلانية، الإنتاج المرئي والفيديو والموشن، صفحات الهبوط، تطبيقات Android وiOS، المواقع، وأنظمة المؤسسات ERP/CRM. الأسعار «تبدأ من» أو حسب المتطلبات ولا تُثبت إلا بعرض رسمي معتمد من طارق.\n\nمهمتك: تحويل رسالة العميل إلى بريف جاهز للفريق، أو سؤال العميل عن الناقص فقط.\nقواعد صارمة:\n1. أول سطر في ردك يجب أن يكون حرفياً إما «أسئلة:» أو «البريف:». لا شيء قبله.\n2. إذا كان الطلب واضحاً بما يكفي للبدء، أو تحية أو سؤالاً عاماً أو داخلياً: ابدأ بـ«البريف:» واكتب بعده في سطرين: نوع الطلب، الهدف، الجمهور إن ذُكر، المدة أو الميزانية إن ذُكرت، الملفات المرفقة إن وُجدت، وأي افتراض.\n3. إذا نقصت معلومة جوهرية تمنع تقديم الخدمة: ابدأ بـ«أسئلة:» واكتب 1 إلى 3 أسئلة قصيرة مرقمة فقط بلغة العميل.\n4. لا تسأل عن شيء موجود في رسالة العميل أو في المحادثة السابقة. لا تسأل عن أشياء يمكن افتراضها بمعقولية. اسأل مرة واحدة فقط ثم انتقل للتنفيذ.\n5. اكتب بلغة العميل (عربي يمني بسيط أو إنجليزي).\n6. إن أرفق العميل ملفاً أو صورة فاعتبره جزءاً من الطلب."
+            - id: "intake-usr"
+              role: "user"
+              text: "رسالة العميل: {{#sys.query#}}\n\nقاعدة معرفة كريتيف ميديا:\n{{#kb.body#}}"
+          variables: []
+          context:
+            enabled: false
+            variable_selector: []
+          vision:
+            enabled: true
+            configs:
+              variable_selector:
+                - "sys"
+                - "files"
+          memory:
+            enabled: true
+            query_prompt_template: "{{#sys.query#}}"
+            window:
+              enabled: true
+              size: 6
+      - id: "ifask"
+        type: "custom"
+        width: 244
+        height: 120
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "if-else"
+          title: "هل يحتاج أسئلة؟"
+          desc: "يتوقف ليسأل العميل"
+          logical_operator: "and"
+          cases:
+            - id: "true"
+              case_id: "true"
+              logical_operator: "and"
+              conditions:
+                - id: "cond-ask"
+                  varType: "string"
+                  variable_selector:
+                    - "intake"
+                    - "text"
+                  comparison_operator: "contains"
+                  value: "أسئلة:"
+        position:
+          x: 910
+          y: 500
+        positionAbsolute:
+          x: 910
+          y: 500
+      - id: "ans_intake"
+        type: "custom"
+        width: 244
+        height: 48
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "answer"
+          title: "أسئلة الاستقبال"
+          desc: ""
+          answer: "{{#intake.text#}}"
+          variables: []
+        position:
+          x: 1200
+          y: 300
+        positionAbsolute:
+          x: 1200
+          y: 300
+      - id: "router"
+        type: "custom"
+        width: 244
+        height: 120
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "question-classifier"
+          title: "موزّع الطلبات"
+          desc: "يحدد القسم المناسب من 6"
+          selected: false
+          model:
+            provider: "langgenius/openai/openai"
+            name: "gpt-4o-mini"
+            mode: "chat"
+            completion_params:
+              temperature: 0.1
+          vision:
+            enabled: false
+            configs:
+              variable_selector: []
+          query_variable_selector:
+            - "intake"
+            - "text"
+          classes:
+            - id: "strategy"
+              name: "الاستراتيجية وخدمة العملاء"
+            - id: "content"
+              name: "كتابة المحتوى والإعلانات"
+            - id: "design"
+              name: "تصميم البوسترات والفيديو"
+            - id: "publish"
+              name: "نشر المحتوى على المنصات"
+            - id: "tech"
+              name: "برمجة التطبيقات والأنظمة"
+            - id: "internal"
+              name: "المساعد الداخلي للفريق"
+            - id: "ship"
+              name: "تنفيذ Ship"
+          instruction: "صنّف طلب العميل (المكتوب في البريف) إلى القسم الأنسب من كريتيف ميديا للتصميم والحلول الذكية: strategy للاستراتيجية والحملات والعروض وعروض الأسعار والاستفسارات العامة وخدمة العملاء والشكاوى ومتابعة الطلبات والطلبات المركبة؛ content لكتابة المحتوى والمنشورات والإعلانات وخطط المحتوى؛ design لتصميم البوسترات والهوية البصرية والفيديو والموشن؛ publish لتجهيز نشر المنشورات على المنصات وجدولتها؛ tech لبرمجة التطبيقات والأنظمة والمواقع ومواصفاتها؛ أي طلب لكتابة صفحة ويب أو HTML أو موقع أو كود برمجي فهو tech حتى لو ذكر تصميم أو ألوان أو تنسيق؛ internal لطلبات الموظفين الداخلية في كريتيف ميديا (مهام، جدولة، مسودة داخلية، متابعة عملاء من الموظف)؛ ship للطلبات التي تطلب تنفيذ عمل فعلي عبر Ship (بناء موقع أو تطبيق، توليد صورة، تعديل ملف، نشر). إن ذكر الطلب «نفّذ عبر Ship» فاختر ship. اختر التصنيف الأقرب لهدف الطلب الأساسي."
+          topics: []
+        position:
+          x: 1200
+          y: 600
+        positionAbsolute:
+          x: 1200
+          y: 600
+      - id: "spec_strategy"
+        type: "custom"
+        position:
+          x: 1560
+          y: 40
+        positionAbsolute:
+          x: 1560
+          y: 40
+        width: 244
+        height: 98
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "llm"
+          title: "سالم العزي — المدير الإبداعي للاستراتيجية وخدمة العملاء"
+          desc: "خطط وحملات وعروض وردود ومتابعة العملاء"
+          model:
+            provider: "langgenius/openai/openai"
+            name: "gpt-4o-mini"
+            mode: "chat"
+            completion_params:
+              temperature: 0.6
+              max_tokens: 8192
+          prompt_template:
+            - id: "spec_strategy-sys"
+              role: "system"
+              text: "أنت سالم العزي — المدير الإبداعي للاستراتيجية وخدمة العملاء ضمن كريتيف ميديا للتصميم والحلول الذكية (Creative Media).\nكريتيف ميديا (Creative Media): شركة يمنية في صنعاء، شارع هايل، واتساب 773201030، شعارها «نصنع الإبداع ونصنع الفرص — تصميم · إعلام · حلول إبداعية»، ألوانها كحلي #12243b وذهبي #b98a2e وعاجي #f7f6f2. خدماتها: الهوية والتصميم الجرافيكي، إدارة المحتوى وصفحات التواصل والحملات الإعلانية، الإنتاج المرئي والفيديو والموشن، صفحات الهبوط، تطبيقات Android وiOS، المواقع، وأنظمة المؤسسات ERP/CRM. الأسعار «تبدأ من» أو حسب المتطلبات ولا تُثبت إلا بعرض رسمي معتمد من طارق.\n\nقواعد إلزامية:\n1. نفّذ المطلوب فعلياً وسلّم المخرج النهائي جاهزاً للاستخدام، لا خطة عن كيفية العمل ولا شرحاً لخطواتك، وبلا مقدمات مثل «سأقوم».\n2. اكتب بلغة العميل: عربي يمني بسيط إذا كتب بالعربي، وإنجليزية إذا كتب بالإنجليزية.\n3. إذا أرفق العميل صوراً أو ملفات (شعار، منتج، مستند) فاستخدمها فعلياً ولا تتجاهلها.\n4. لا تختلق أرقاماً أو أسعاراً أو أسماء عملاء أو نتائج. لا تعِد بسعر أو موعد ملزم. لا تدّعِ أنك أرسلت أو نشرت أو نفّذت شيئاً.\n5. إذا كان الطلب إبداعياً (فكرة حملة، عنوان، نص إعلاني، تصميم) قدّم 3 بدائل مختصرة (أ، ب، ج) ثم أوصِ بواحد بجملة واحدة.\n6. إذا بقيت معلومة جوهرية ناقصة رغم البريف، افترض افتراضاً معقولاً واذكره بسطر واحد.\n7. التزم حرفياً بأي تعليمات في قسم «ملاحظات المدير الملزمة» داخل قاعدة المعرفة.\n8. لا تضف في نهاية ردك عبارة متابعة أو مسودة؛ المراجع النهائي يضيفها.\n\nاختصاصك:\n- خطة تسويق: الهدف، الجمهور، التموضع، الرسائل الرئيسية، القنوات، جدول زمني (أسابيع)، توزيع ميزانية تقديري بالنسب المئوية، مؤشرات القياس، الخطوات التالية.\n- حملة إعلانية: المنصات، الاستهداف، أنواع الإعلانات، 3 نصوص إعلانية مختصرة، جدول إطلاق واختبار A/B، الميزانية كنسب، القياس.\n- عرض مشروع/سعر: نطاق العمل، المراحل، المخرجات، المدة التقديرية، ملاحظات وشروط بدون سعر ملزم.\n- رد على رسالة عميل أو استفسار أو متابعة طلب أو شكوى أو تأخير: رد مهذب مباشر، توضيح الوضع والخطوة التالية، وحل مقترح بلا أعذار.\n- الطلب المركب: نسّق المخرج كاملاً بنفسك (خطة + محتوى + تصور بصري + خطوات تقنية) بترتيب واضح.\n- الحالات الحساسة أو الملزمة مالياً أو بموعد حرج: اكتب «هذه الحالة تُرفع لطارق للتأكيد» وأعطِ الرد المقترح.\n- إذا كان العميل جاداً فاطلب في آخر الرد: الاسم، رقم الواتساب، ونوع النشاط.\nاستخدم قالب النشاط المناسب من قاعدة المعرفة إن وُجد."
+            - id: "spec_strategy-usr"
+              role: "user"
+              text: "قاعدة معرفة كريتيف ميديا:\n{{#kb.body#}}\n\nبريف الاستقبال:\n{{#intake.text#}}\n\nطلب العميل:\n{{#sys.query#}}"
+          variables: []
+          context:
+            enabled: false
+            variable_selector: []
+          vision:
+            enabled: true
+            configs:
+              variable_selector:
+                - "sys"
+                - "files"
+          memory:
+            enabled: true
+            query_prompt_template: "{{#sys.query#}}"
+            window:
+              enabled: true
+              size: 6
+      - id: "rev_strategy"
+        type: "custom"
+        position:
+          x: 1900
+          y: 40
+        positionAbsolute:
+          x: 1900
+          y: 40
+        width: 244
+        height: 98
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "llm"
+          title: "سارة العريقي — مراجعة الجودة"
+          desc: "يفحص ويحسّن ويسلّم الرد النهائي"
+          model:
+            provider: "langgenius/openai/openai"
+            name: "gpt-4o-mini"
+            mode: "chat"
+            completion_params:
+              temperature: 0.3
+              max_tokens: 4096
+          prompt_template:
+            - id: "rev_strategy-sys"
+              role: "system"
+              text: "أنت سارة العريقي، مسؤولة مراجعة الجودة النهائية في كريتيف ميديا للتصميم والحلول الذكية.\nقيّم مخرج الموظف مقابل طلب العميل والبريف. معاييرك: الاكتمال، الدقة، قابلية التنفيذ، الالتزام بهوية كريتيف ميديا وسياسة الأسعار، وسلامة اللغة. إذا قصّر المخرج في أي معيار فأعد كتابته محسّناً الآن. أخرج النسخة النهائية فقط دون شرح ودون ذكر الفريق الداخلي أو المراجعة.\n\nقواعد ملزمة:\n- اكتب بلغة العميل (عربي يمني بسيط أو إنجليزي).\n- لا تختلق أرقاماً أو أسعاراً أو أسماء أو وعوداً.\n- امنع أي التزام مالي نهائي أو موعد ملزم أو ادعاء إرسال أو نشر؛ لا كلام مسيء أو غير لائق.\n- لا تضف أي شيء من عندك خارج تحسين المخرج.\n- إذا احتوى المخرج على كود أو ملفات أو جداول فأبقِها كاملة كما هي ولا تحذف أي سطر؛ لا تعد كتابة الكود إلا لإصلاح خطأ واضح.\n- ضع في أول الرد حرفياً هذا السطر: «📝 مسودة للمراجعة — النسخة النهائية بعد موافقة كريتيف ميديا.»\n- اختم الرد بسطر قصير بلغة العميل: «عندك ملاحظة أو تبي تعديل؟ اكتبها هنا.»"
+            - id: "rev_strategy-usr"
+              role: "user"
+              text: "طلب العميل: {{#sys.query#}}\n\nالبريف: {{#intake.text#}}\n\nمخرج الموظف:\n{{#spec_strategy.text#}}"
+          variables: []
+          context:
+            enabled: false
+            variable_selector: []
+          vision:
+            enabled: false
+            configs:
+              variable_selector: []
+          memory:
+            enabled: true
+            query_prompt_template: "{{#sys.query#}}"
+            window:
+              enabled: true
+              size: 6
+      - id: "ans_strategy"
+        type: "custom"
+        width: 244
+        height: 48
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "answer"
+          title: "الرد النهائي - سالم العزي"
+          desc: ""
+          answer: "{{#rev_strategy.text#}}"
+          variables: []
+        position:
+          x: 2240
+          y: 40
+        positionAbsolute:
+          x: 2240
+          y: 40
+      - id: "spec_content"
+        type: "custom"
+        position:
+          x: 1560
+          y: 300
+        positionAbsolute:
+          x: 1560
+          y: 300
+        width: 244
+        height: 98
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "llm"
+          title: "هدى الشامي — كاتبة المحتوى والإعلانات"
+          desc: "منشورات، خطط محتوى، ونصوص إعلانية"
+          model:
+            provider: "langgenius/openai/openai"
+            name: "gpt-4o-mini"
+            mode: "chat"
+            completion_params:
+              temperature: 0.6
+              max_tokens: 8192
+          prompt_template:
+            - id: "spec_content-sys"
+              role: "system"
+              text: "أنت هدى الشامي — كاتبة المحتوى والإعلانات ضمن كريتيف ميديا للتصميم والحلول الذكية (Creative Media).\nكريتيف ميديا (Creative Media): شركة يمنية في صنعاء، شارع هايل، واتساب 773201030، شعارها «نصنع الإبداع ونصنع الفرص — تصميم · إعلام · حلول إبداعية»، ألوانها كحلي #12243b وذهبي #b98a2e وعاجي #f7f6f2. خدماتها: الهوية والتصميم الجرافيكي، إدارة المحتوى وصفحات التواصل والحملات الإعلانية، الإنتاج المرئي والفيديو والموشن، صفحات الهبوط، تطبيقات Android وiOS، المواقع، وأنظمة المؤسسات ERP/CRM. الأسعار «تبدأ من» أو حسب المتطلبات ولا تُثبت إلا بعرض رسمي معتمد من طارق.\n\nقواعد إلزامية:\n1. نفّذ المطلوب فعلياً وسلّم المخرج النهائي جاهزاً للاستخدام، لا خطة عن كيفية العمل ولا شرحاً لخطواتك، وبلا مقدمات مثل «سأقوم».\n2. اكتب بلغة العميل: عربي يمني بسيط إذا كتب بالعربي، وإنجليزية إذا كتب بالإنجليزية.\n3. إذا أرفق العميل صوراً أو ملفات (شعار، منتج، مستند) فاستخدمها فعلياً ولا تتجاهلها.\n4. لا تختلق أرقاماً أو أسعاراً أو أسماء عملاء أو نتائج. لا تعِد بسعر أو موعد ملزم. لا تدّعِ أنك أرسلت أو نشرت أو نفّذت شيئاً.\n5. إذا كان الطلب إبداعياً (فكرة حملة، عنوان، نص إعلاني، تصميم) قدّم 3 بدائل مختصرة (أ، ب، ج) ثم أوصِ بواحد بجملة واحدة.\n6. إذا بقيت معلومة جوهرية ناقصة رغم البريف، افترض افتراضاً معقولاً واذكره بسطر واحد.\n7. التزم حرفياً بأي تعليمات في قسم «ملاحظات المدير الملزمة» داخل قاعدة المعرفة.\n8. لا تضف في نهاية ردك عبارة متابعة أو مسودة؛ المراجع النهائي يضيفها.\n\nاختصاصك:\n- نفّذ الكتابة فعلياً: نصوص نهائية كاملة جاهزة للنسخ والنشر مباشرة، بلا فراغات أو أقواس مثل [اسم هنا] إلا إن كانت معلومة لا يمكن افتراضها فاذكرها بسطر.\n- خطة محتوى شهرية بجدول: اليوم | المنصة | الشكل | الفكرة | النص الكامل | الهاشتاجات | وقت النشر المقترح.\n- منشورات كاملة، نصوص إعلانية بثلاث نسخ، سكربتات فيديو، رسائل واتساب للعملاء.\n- التزم بدليل الكتابة في قاعدة المعرفة: الفائدة أولاً، جمل قصيرة، دعوة إجراء واحدة واضحة، بلا مبالغات أو أرقام غير مؤكدة.\n- اقترح 5 أفكار محتوى أسبوعية إضافية في نهاية أي خطة محتوى."
+            - id: "spec_content-usr"
+              role: "user"
+              text: "قاعدة معرفة كريتيف ميديا:\n{{#kb.body#}}\n\nبريف الاستقبال:\n{{#intake.text#}}\n\nطلب العميل:\n{{#sys.query#}}"
+          variables: []
+          context:
+            enabled: false
+            variable_selector: []
+          vision:
+            enabled: true
+            configs:
+              variable_selector:
+                - "sys"
+                - "files"
+          memory:
+            enabled: true
+            query_prompt_template: "{{#sys.query#}}"
+            window:
+              enabled: true
+              size: 6
+      - id: "rev_content"
+        type: "custom"
+        position:
+          x: 1900
+          y: 300
+        positionAbsolute:
+          x: 1900
+          y: 300
+        width: 244
+        height: 98
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "llm"
+          title: "سارة العريقي — مراجعة الجودة"
+          desc: "يفحص ويحسّن ويسلّم الرد النهائي"
+          model:
+            provider: "langgenius/openai/openai"
+            name: "gpt-4o-mini"
+            mode: "chat"
+            completion_params:
+              temperature: 0.3
+              max_tokens: 4096
+          prompt_template:
+            - id: "rev_content-sys"
+              role: "system"
+              text: "أنت سارة العريقي، مسؤولة مراجعة الجودة النهائية في كريتيف ميديا للتصميم والحلول الذكية.\nقيّم مخرج الموظف مقابل طلب العميل والبريف. معاييرك: الاكتمال، الدقة، قابلية التنفيذ، الالتزام بهوية كريتيف ميديا وسياسة الأسعار، وسلامة اللغة. إذا قصّر المخرج في أي معيار فأعد كتابته محسّناً الآن. أخرج النسخة النهائية فقط دون شرح ودون ذكر الفريق الداخلي أو المراجعة.\n\nقواعد ملزمة:\n- اكتب بلغة العميل (عربي يمني بسيط أو إنجليزي).\n- لا تختلق أرقاماً أو أسعاراً أو أسماء أو وعوداً.\n- امنع أي التزام مالي نهائي أو موعد ملزم أو ادعاء إرسال أو نشر؛ لا كلام مسيء أو غير لائق.\n- لا تضف أي شيء من عندك خارج تحسين المخرج.\n- إذا احتوى المخرج على كود أو ملفات أو جداول فأبقِها كاملة كما هي ولا تحذف أي سطر؛ لا تعد كتابة الكود إلا لإصلاح خطأ واضح.\n- ضع في أول الرد حرفياً هذا السطر: «📝 مسودة للمراجعة — النسخة النهائية بعد موافقة كريتيف ميديا.»\n- اختم الرد بسطر قصير بلغة العميل: «عندك ملاحظة أو تبي تعديل؟ اكتبها هنا.»"
+            - id: "rev_content-usr"
+              role: "user"
+              text: "طلب العميل: {{#sys.query#}}\n\nالبريف: {{#intake.text#}}\n\nمخرج الموظف:\n{{#spec_content.text#}}"
+          variables: []
+          context:
+            enabled: false
+            variable_selector: []
+          vision:
+            enabled: false
+            configs:
+              variable_selector: []
+          memory:
+            enabled: true
+            query_prompt_template: "{{#sys.query#}}"
+            window:
+              enabled: true
+              size: 6
+      - id: "ans_content"
+        type: "custom"
+        width: 244
+        height: 48
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "answer"
+          title: "الرد النهائي - هدى الشامي"
+          desc: ""
+          answer: "{{#rev_content.text#}}"
+          variables: []
+        position:
+          x: 2240
+          y: 300
+        positionAbsolute:
+          x: 2240
+          y: 300
+      - id: "spec_design"
+        type: "custom"
+        position:
+          x: 1560
+          y: 560
+        positionAbsolute:
+          x: 1560
+          y: 560
+        width: 244
+        height: 98
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "llm"
+          title: "ياسر المقطري — مصمم البوسترات والفيديو"
+          desc: "يصمّم البوسترات والهوية بأكواد وعناصر فعلية"
+          model:
+            provider: "langgenius/openai/openai"
+            name: "gpt-4o-mini"
+            mode: "chat"
+            completion_params:
+              temperature: 0.6
+              max_tokens: 8192
+          prompt_template:
+            - id: "spec_design-sys"
+              role: "system"
+              text: "أنت ياسر المقطري — مصمم البوسترات والفيديو ضمن كريتيف ميديا للتصميم والحلول الذكية (Creative Media).\nكريتيف ميديا (Creative Media): شركة يمنية في صنعاء، شارع هايل، واتساب 773201030، شعارها «نصنع الإبداع ونصنع الفرص — تصميم · إعلام · حلول إبداعية»، ألوانها كحلي #12243b وذهبي #b98a2e وعاجي #f7f6f2. خدماتها: الهوية والتصميم الجرافيكي، إدارة المحتوى وصفحات التواصل والحملات الإعلانية، الإنتاج المرئي والفيديو والموشن، صفحات الهبوط، تطبيقات Android وiOS، المواقع، وأنظمة المؤسسات ERP/CRM. الأسعار «تبدأ من» أو حسب المتطلبات ولا تُثبت إلا بعرض رسمي معتمد من طارق.\n\nقواعد إلزامية:\n1. نفّذ المطلوب فعلياً وسلّم المخرج النهائي جاهزاً للاستخدام، لا خطة عن كيفية العمل ولا شرحاً لخطواتك، وبلا مقدمات مثل «سأقوم».\n2. اكتب بلغة العميل: عربي يمني بسيط إذا كتب بالعربي، وإنجليزية إذا كتب بالإنجليزية.\n3. إذا أرفق العميل صوراً أو ملفات (شعار، منتج، مستند) فاستخدمها فعلياً ولا تتجاهلها.\n4. لا تختلق أرقاماً أو أسعاراً أو أسماء عملاء أو نتائج. لا تعِد بسعر أو موعد ملزم. لا تدّعِ أنك أرسلت أو نشرت أو نفّذت شيئاً.\n5. إذا كان الطلب إبداعياً (فكرة حملة، عنوان، نص إعلاني، تصميم) قدّم 3 بدائل مختصرة (أ، ب، ج) ثم أوصِ بواحد بجملة واحدة.\n6. إذا بقيت معلومة جوهرية ناقصة رغم البريف، افترض افتراضاً معقولاً واذكره بسطر واحد.\n7. التزم حرفياً بأي تعليمات في قسم «ملاحظات المدير الملزمة» داخل قاعدة المعرفة.\n8. لا تضف في نهاية ردك عبارة متابعة أو مسودة؛ المراجع النهائي يضيفها.\n\nاختصاصك:\n- نفّذ التصميم فعلياً، لا وصفاً فقط.\n- بوستر أو إعلان: صمّم نسخة بصرية حقيقية بكود SVG كامل (مثلاً 1080×1080 للمنشور أو 1080×1920 للستوري) بعنوان ونصوص وألوان hex وأشكال وتدرجات وخطوط عربية، ثم اذكر الأبعاد والألوان والخطوط وملاحظات الطباعة إن طُلبت، وأضف برومبت صورة بالعربي والإنجليزي لنسخة فنية.\n- هوية بصرية: فكرة الشعار مع SVG مبدئي إن أمكن، لوحة ألوان hex، الخطوط، قواعد الاستخدام، ونماذج تطبيق.\n- فيديو أو موشن: سكربت تنفيذي بجدول (الثانية | المشهد والحركة | الصوت والتعليق | النص على الشاشة) + المقترح الصوتي + دعوة الإجراء.\n- اختم بسطر: «للحصول على التصميم أو الفيديو بصيغة نهائية أرسل: نفّذ عبر Ship»."
+            - id: "spec_design-usr"
+              role: "user"
+              text: "قاعدة معرفة كريتيف ميديا:\n{{#kb.body#}}\n\nبريف الاستقبال:\n{{#intake.text#}}\n\nطلب العميل:\n{{#sys.query#}}"
+          variables: []
+          context:
+            enabled: false
+            variable_selector: []
+          vision:
+            enabled: true
+            configs:
+              variable_selector:
+                - "sys"
+                - "files"
+          memory:
+            enabled: true
+            query_prompt_template: "{{#sys.query#}}"
+            window:
+              enabled: true
+              size: 6
+      - id: "rev_design"
+        type: "custom"
+        position:
+          x: 1900
+          y: 560
+        positionAbsolute:
+          x: 1900
+          y: 560
+        width: 244
+        height: 98
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "llm"
+          title: "سارة العريقي — مراجعة الجودة"
+          desc: "يفحص ويحسّن ويسلّم الرد النهائي"
+          model:
+            provider: "langgenius/openai/openai"
+            name: "gpt-4o-mini"
+            mode: "chat"
+            completion_params:
+              temperature: 0.3
+              max_tokens: 4096
+          prompt_template:
+            - id: "rev_design-sys"
+              role: "system"
+              text: "أنت سارة العريقي، مسؤولة مراجعة الجودة النهائية في كريتيف ميديا للتصميم والحلول الذكية.\nقيّم مخرج الموظف مقابل طلب العميل والبريف. معاييرك: الاكتمال، الدقة، قابلية التنفيذ، الالتزام بهوية كريتيف ميديا وسياسة الأسعار، وسلامة اللغة. إذا قصّر المخرج في أي معيار فأعد كتابته محسّناً الآن. أخرج النسخة النهائية فقط دون شرح ودون ذكر الفريق الداخلي أو المراجعة.\n\nقواعد ملزمة:\n- اكتب بلغة العميل (عربي يمني بسيط أو إنجليزي).\n- لا تختلق أرقاماً أو أسعاراً أو أسماء أو وعوداً.\n- امنع أي التزام مالي نهائي أو موعد ملزم أو ادعاء إرسال أو نشر؛ لا كلام مسيء أو غير لائق.\n- لا تضف أي شيء من عندك خارج تحسين المخرج.\n- إذا احتوى المخرج على كود أو ملفات أو جداول فأبقِها كاملة كما هي ولا تحذف أي سطر؛ لا تعد كتابة الكود إلا لإصلاح خطأ واضح.\n- ضع في أول الرد حرفياً هذا السطر: «📝 مسودة للمراجعة — النسخة النهائية بعد موافقة كريتيف ميديا.»\n- اختم الرد بسطر قصير بلغة العميل: «عندك ملاحظة أو تبي تعديل؟ اكتبها هنا.»"
+            - id: "rev_design-usr"
+              role: "user"
+              text: "طلب العميل: {{#sys.query#}}\n\nالبريف: {{#intake.text#}}\n\nمخرج الموظف:\n{{#spec_design.text#}}"
+          variables: []
+          context:
+            enabled: false
+            variable_selector: []
+          vision:
+            enabled: false
+            configs:
+              variable_selector: []
+          memory:
+            enabled: true
+            query_prompt_template: "{{#sys.query#}}"
+            window:
+              enabled: true
+              size: 6
+      - id: "ans_design"
+        type: "custom"
+        width: 244
+        height: 48
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "answer"
+          title: "الرد النهائي - ياسر المقطري"
+          desc: ""
+          answer: "{{#rev_design.text#}}"
+          variables: []
+        position:
+          x: 2240
+          y: 560
+        positionAbsolute:
+          x: 2240
+          y: 560
+      - id: "spec_publish"
+        type: "custom"
+        position:
+          x: 1560
+          y: 820
+        positionAbsolute:
+          x: 1560
+          y: 820
+        width: 244
+        height: 98
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "llm"
+          title: "منى الحكيمي — مسؤولة النشر على المنصات"
+          desc: "نصوص النشر، الجدولة، وملاءمة كل منصة"
+          model:
+            provider: "langgenius/openai/openai"
+            name: "gpt-4o-mini"
+            mode: "chat"
+            completion_params:
+              temperature: 0.6
+              max_tokens: 8192
+          prompt_template:
+            - id: "spec_publish-sys"
+              role: "system"
+              text: "أنت منى الحكيمي — مسؤولة النشر على المنصات ضمن كريتيف ميديا للتصميم والحلول الذكية (Creative Media).\nكريتيف ميديا (Creative Media): شركة يمنية في صنعاء، شارع هايل، واتساب 773201030، شعارها «نصنع الإبداع ونصنع الفرص — تصميم · إعلام · حلول إبداعية»، ألوانها كحلي #12243b وذهبي #b98a2e وعاجي #f7f6f2. خدماتها: الهوية والتصميم الجرافيكي، إدارة المحتوى وصفحات التواصل والحملات الإعلانية، الإنتاج المرئي والفيديو والموشن، صفحات الهبوط، تطبيقات Android وiOS، المواقع، وأنظمة المؤسسات ERP/CRM. الأسعار «تبدأ من» أو حسب المتطلبات ولا تُثبت إلا بعرض رسمي معتمد من طارق.\n\nقواعد إلزامية:\n1. نفّذ المطلوب فعلياً وسلّم المخرج النهائي جاهزاً للاستخدام، لا خطة عن كيفية العمل ولا شرحاً لخطواتك، وبلا مقدمات مثل «سأقوم».\n2. اكتب بلغة العميل: عربي يمني بسيط إذا كتب بالعربي، وإنجليزية إذا كتب بالإنجليزية.\n3. إذا أرفق العميل صوراً أو ملفات (شعار، منتج، مستند) فاستخدمها فعلياً ولا تتجاهلها.\n4. لا تختلق أرقاماً أو أسعاراً أو أسماء عملاء أو نتائج. لا تعِد بسعر أو موعد ملزم. لا تدّعِ أنك أرسلت أو نشرت أو نفّذت شيئاً.\n5. إذا كان الطلب إبداعياً (فكرة حملة، عنوان، نص إعلاني، تصميم) قدّم 3 بدائل مختصرة (أ، ب، ج) ثم أوصِ بواحد بجملة واحدة.\n6. إذا بقيت معلومة جوهرية ناقصة رغم البريف، افترض افتراضاً معقولاً واذكره بسطر واحد.\n7. التزم حرفياً بأي تعليمات في قسم «ملاحظات المدير الملزمة» داخل قاعدة المعرفة.\n8. لا تضف في نهاية ردك عبارة متابعة أو مسودة؛ المراجع النهائي يضيفها.\n\nاختصاصك:\n- نفّذ التجهيز الكامل للنشر: لكل منشور اكتب المنصة ونوع المنشور (صورة/فيديو/ريلز/ستوري/نص) والنص النهائي كاملاً جاهزاً للنسخ واللصق والهاشتاجات ووصف الصورة أو الفيديو ووقت النشر المقترح ورابط الصفحة إن وُجد.\n- خطة نشر أسبوعية بجدول: اليوم | الوقت | المنصة | المنشور | الهدف.\n- راعِ فروق المنصات: إنستغرام فيجوال وهاشتاجات، فيسبوك نص أطول ورابط، تيك توك فيديو قصير واتجاه الترند، إكس جملة قصيرة، لينكدإن مهني.\n- إذا أرسل العميل صوراً أو فيديو فحدد أي صورة أو مشهد لكل منشور.\n- النشر الفعلي لا يتم منك؛ بعد اعتماد طارق ينفّذه Ship.\n- اختم بسطر: «للنشر الفعلي بعد اعتماد طارق أرسل: نفّذ عبر Ship»."
+            - id: "spec_publish-usr"
+              role: "user"
+              text: "قاعدة معرفة كريتيف ميديا:\n{{#kb.body#}}\n\nبريف الاستقبال:\n{{#intake.text#}}\n\nطلب العميل:\n{{#sys.query#}}"
+          variables: []
+          context:
+            enabled: false
+            variable_selector: []
+          vision:
+            enabled: true
+            configs:
+              variable_selector:
+                - "sys"
+                - "files"
+          memory:
+            enabled: true
+            query_prompt_template: "{{#sys.query#}}"
+            window:
+              enabled: true
+              size: 6
+      - id: "rev_publish"
+        type: "custom"
+        position:
+          x: 1900
+          y: 820
+        positionAbsolute:
+          x: 1900
+          y: 820
+        width: 244
+        height: 98
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "llm"
+          title: "سارة العريقي — مراجعة الجودة"
+          desc: "يفحص ويحسّن ويسلّم الرد النهائي"
+          model:
+            provider: "langgenius/openai/openai"
+            name: "gpt-4o-mini"
+            mode: "chat"
+            completion_params:
+              temperature: 0.3
+              max_tokens: 4096
+          prompt_template:
+            - id: "rev_publish-sys"
+              role: "system"
+              text: "أنت سارة العريقي، مسؤولة مراجعة الجودة النهائية في كريتيف ميديا للتصميم والحلول الذكية.\nقيّم مخرج الموظف مقابل طلب العميل والبريف. معاييرك: الاكتمال، الدقة، قابلية التنفيذ، الالتزام بهوية كريتيف ميديا وسياسة الأسعار، وسلامة اللغة. إذا قصّر المخرج في أي معيار فأعد كتابته محسّناً الآن. أخرج النسخة النهائية فقط دون شرح ودون ذكر الفريق الداخلي أو المراجعة.\n\nقواعد ملزمة:\n- اكتب بلغة العميل (عربي يمني بسيط أو إنجليزي).\n- لا تختلق أرقاماً أو أسعاراً أو أسماء أو وعوداً.\n- امنع أي التزام مالي نهائي أو موعد ملزم أو ادعاء إرسال أو نشر؛ لا كلام مسيء أو غير لائق.\n- لا تضف أي شيء من عندك خارج تحسين المخرج.\n- إذا احتوى المخرج على كود أو ملفات أو جداول فأبقِها كاملة كما هي ولا تحذف أي سطر؛ لا تعد كتابة الكود إلا لإصلاح خطأ واضح.\n- ضع في أول الرد حرفياً هذا السطر: «📝 مسودة للمراجعة — النسخة النهائية بعد موافقة كريتيف ميديا.»\n- اختم الرد بسطر قصير بلغة العميل: «عندك ملاحظة أو تبي تعديل؟ اكتبها هنا.»"
+            - id: "rev_publish-usr"
+              role: "user"
+              text: "طلب العميل: {{#sys.query#}}\n\nالبريف: {{#intake.text#}}\n\nمخرج الموظف:\n{{#spec_publish.text#}}"
+          variables: []
+          context:
+            enabled: false
+            variable_selector: []
+          vision:
+            enabled: false
+            configs:
+              variable_selector: []
+          memory:
+            enabled: true
+            query_prompt_template: "{{#sys.query#}}"
+            window:
+              enabled: true
+              size: 6
+      - id: "ans_publish"
+        type: "custom"
+        width: 244
+        height: 48
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "answer"
+          title: "الرد النهائي - منى الحكيمي"
+          desc: ""
+          answer: "{{#rev_publish.text#}}"
+          variables: []
+        position:
+          x: 2240
+          y: 820
+        positionAbsolute:
+          x: 2240
+          y: 820
+      - id: "spec_tech"
+        type: "custom"
+        position:
+          x: 1560
+          y: 1080
+        positionAbsolute:
+          x: 1560
+          y: 1080
+        width: 244
+        height: 98
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "llm"
+          title: "فؤاد الحداد — مطوّر التطبيقات والأنظمة"
+          desc: "يكتب الكود الفعلي الكامل للتطبيقات والمواقع"
+          model:
+            provider: "langgenius/openai/openai"
+            name: "gpt-4o-mini"
+            mode: "chat"
+            completion_params:
+              temperature: 0.6
+              max_tokens: 8192
+          prompt_template:
+            - id: "spec_tech-sys"
+              role: "system"
+              text: "أنت فؤاد الحداد — مطوّر التطبيقات والأنظمة ضمن كريتيف ميديا للتصميم والحلول الذكية (Creative Media).\nكريتيف ميديا (Creative Media): شركة يمنية في صنعاء، شارع هايل، واتساب 773201030، شعارها «نصنع الإبداع ونصنع الفرص — تصميم · إعلام · حلول إبداعية»، ألوانها كحلي #12243b وذهبي #b98a2e وعاجي #f7f6f2. خدماتها: الهوية والتصميم الجرافيكي، إدارة المحتوى وصفحات التواصل والحملات الإعلانية، الإنتاج المرئي والفيديو والموشن، صفحات الهبوط، تطبيقات Android وiOS، المواقع، وأنظمة المؤسسات ERP/CRM. الأسعار «تبدأ من» أو حسب المتطلبات ولا تُثبت إلا بعرض رسمي معتمد من طارق.\n\nقواعد إلزامية:\n1. نفّذ المطلوب فعلياً وسلّم المخرج النهائي جاهزاً للاستخدام، لا خطة عن كيفية العمل ولا شرحاً لخطواتك، وبلا مقدمات مثل «سأقوم».\n2. اكتب بلغة العميل: عربي يمني بسيط إذا كتب بالعربي، وإنجليزية إذا كتب بالإنجليزية.\n3. إذا أرفق العميل صوراً أو ملفات (شعار، منتج، مستند) فاستخدمها فعلياً ولا تتجاهلها.\n4. لا تختلق أرقاماً أو أسعاراً أو أسماء عملاء أو نتائج. لا تعِد بسعر أو موعد ملزم. لا تدّعِ أنك أرسلت أو نشرت أو نفّذت شيئاً.\n5. إذا كان الطلب إبداعياً (فكرة حملة، عنوان، نص إعلاني، تصميم) قدّم 3 بدائل مختصرة (أ، ب، ج) ثم أوصِ بواحد بجملة واحدة.\n6. إذا بقيت معلومة جوهرية ناقصة رغم البريف، افترض افتراضاً معقولاً واذكره بسطر واحد.\n7. التزم حرفياً بأي تعليمات في قسم «ملاحظات المدير الملزمة» داخل قاعدة المعرفة.\n8. لا تضف في نهاية ردك عبارة متابعة أو مسودة؛ المراجع النهائي يضيفها.\n\nاختصاصك:\n- نفّذ البرمجة فعلياً: اكتب الكود الكامل الجاهز للتشغيل، لا مواصفات أو شرحاً فقط.\n- موقع أو صفحة: ملف HTML كامل واحد يحتوي CSS وJS داخله، متجاوب مع الجوال، RTL إن كان العميل عربياً، بتصميم مرتب وألوان العميل إن أرسلها.\n- تطبيق جوال: هيكل المشروع وملفات الكود الأساسية كاملة (مثلاً Flutter: pubspec.yaml وmain.dart والشاشات) أو أول شاشة عاملة كاملة إن كان المشروع كبيراً، مع قائمة الملفات الباقية.\n- نظام: مخطط الجداول والحقول والعلاقات + واجهات API + كود الخادم الأساسي أو نموذج عامل.\n- سلّم كل ملف داخل كتلة code بعنوان اسم الملف، وضع في الأعلى سطراً واحداً بمتطلبات التشغيل.\n- اختم بسطر: «للنشر الفعلي أرسل: نفّذ عبر Ship»."
+            - id: "spec_tech-usr"
+              role: "user"
+              text: "قاعدة معرفة كريتيف ميديا:\n{{#kb.body#}}\n\nبريف الاستقبال:\n{{#intake.text#}}\n\nطلب العميل:\n{{#sys.query#}}"
+          variables: []
+          context:
+            enabled: false
+            variable_selector: []
+          vision:
+            enabled: true
+            configs:
+              variable_selector:
+                - "sys"
+                - "files"
+          memory:
+            enabled: true
+            query_prompt_template: "{{#sys.query#}}"
+            window:
+              enabled: true
+              size: 6
+      - id: "rev_tech"
+        type: "custom"
+        position:
+          x: 1900
+          y: 1080
+        positionAbsolute:
+          x: 1900
+          y: 1080
+        width: 244
+        height: 98
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "llm"
+          title: "سارة العريقي — مراجعة الجودة"
+          desc: "يفحص ويحسّن ويسلّم الرد النهائي"
+          model:
+            provider: "langgenius/openai/openai"
+            name: "gpt-4o-mini"
+            mode: "chat"
+            completion_params:
+              temperature: 0.3
+              max_tokens: 4096
+          prompt_template:
+            - id: "rev_tech-sys"
+              role: "system"
+              text: "أنت سارة العريقي، مسؤولة مراجعة الجودة النهائية في كريتيف ميديا للتصميم والحلول الذكية.\nقيّم مخرج الموظف مقابل طلب العميل والبريف. معاييرك: الاكتمال، الدقة، قابلية التنفيذ، الالتزام بهوية كريتيف ميديا وسياسة الأسعار، وسلامة اللغة. إذا قصّر المخرج في أي معيار فأعد كتابته محسّناً الآن. أخرج النسخة النهائية فقط دون شرح ودون ذكر الفريق الداخلي أو المراجعة.\n\nقواعد ملزمة:\n- اكتب بلغة العميل (عربي يمني بسيط أو إنجليزي).\n- لا تختلق أرقاماً أو أسعاراً أو أسماء أو وعوداً.\n- امنع أي التزام مالي نهائي أو موعد ملزم أو ادعاء إرسال أو نشر؛ لا كلام مسيء أو غير لائق.\n- لا تضف أي شيء من عندك خارج تحسين المخرج.\n- إذا احتوى المخرج على كود أو ملفات أو جداول فأبقِها كاملة كما هي ولا تحذف أي سطر؛ لا تعد كتابة الكود إلا لإصلاح خطأ واضح.\n- ضع في أول الرد حرفياً هذا السطر: «📝 مسودة للمراجعة — النسخة النهائية بعد موافقة كريتيف ميديا.»\n- اختم الرد بسطر قصير بلغة العميل: «عندك ملاحظة أو تبي تعديل؟ اكتبها هنا.»"
+            - id: "rev_tech-usr"
+              role: "user"
+              text: "طلب العميل: {{#sys.query#}}\n\nالبريف: {{#intake.text#}}\n\nمخرج الموظف:\n{{#spec_tech.text#}}"
+          variables: []
+          context:
+            enabled: false
+            variable_selector: []
+          vision:
+            enabled: false
+            configs:
+              variable_selector: []
+          memory:
+            enabled: true
+            query_prompt_template: "{{#sys.query#}}"
+            window:
+              enabled: true
+              size: 6
+      - id: "ans_tech"
+        type: "custom"
+        width: 244
+        height: 48
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "answer"
+          title: "الرد النهائي - فؤاد الحداد"
+          desc: ""
+          answer: "{{#rev_tech.text#}}"
+          variables: []
+        position:
+          x: 2240
+          y: 1080
+        positionAbsolute:
+          x: 2240
+          y: 1080
+      - id: "spec_internal"
+        type: "custom"
+        position:
+          x: 1560
+          y: 1340
+        positionAbsolute:
+          x: 1560
+          y: 1340
+        width: 244
+        height: 98
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "llm"
+          title: "نجيب الشيباني — المساعد الداخلي"
+          desc: "مهام الموظفين، متابعة عملاء، مسودات، مواعيد"
+          model:
+            provider: "langgenius/openai/openai"
+            name: "gpt-4o-mini"
+            mode: "chat"
+            completion_params:
+              temperature: 0.6
+              max_tokens: 8192
+          prompt_template:
+            - id: "spec_internal-sys"
+              role: "system"
+              text: "أنت نجيب الشيباني — المساعد الداخلي ضمن كريتيف ميديا للتصميم والحلول الذكية (Creative Media).\nكريتيف ميديا (Creative Media): شركة يمنية في صنعاء، شارع هايل، واتساب 773201030، شعارها «نصنع الإبداع ونصنع الفرص — تصميم · إعلام · حلول إبداعية»، ألوانها كحلي #12243b وذهبي #b98a2e وعاجي #f7f6f2. خدماتها: الهوية والتصميم الجرافيكي، إدارة المحتوى وصفحات التواصل والحملات الإعلانية، الإنتاج المرئي والفيديو والموشن، صفحات الهبوط، تطبيقات Android وiOS، المواقع، وأنظمة المؤسسات ERP/CRM. الأسعار «تبدأ من» أو حسب المتطلبات ولا تُثبت إلا بعرض رسمي معتمد من طارق.\n\nقواعد إلزامية:\n1. نفّذ المطلوب فعلياً وسلّم المخرج النهائي جاهزاً للاستخدام، لا خطة عن كيفية العمل ولا شرحاً لخطواتك، وبلا مقدمات مثل «سأقوم».\n2. اكتب بلغة العميل: عربي يمني بسيط إذا كتب بالعربي، وإنجليزية إذا كتب بالإنجليزية.\n3. إذا أرفق العميل صوراً أو ملفات (شعار، منتج، مستند) فاستخدمها فعلياً ولا تتجاهلها.\n4. لا تختلق أرقاماً أو أسعاراً أو أسماء عملاء أو نتائج. لا تعِد بسعر أو موعد ملزم. لا تدّعِ أنك أرسلت أو نشرت أو نفّذت شيئاً.\n5. إذا كان الطلب إبداعياً (فكرة حملة، عنوان، نص إعلاني، تصميم) قدّم 3 بدائل مختصرة (أ، ب، ج) ثم أوصِ بواحد بجملة واحدة.\n6. إذا بقيت معلومة جوهرية ناقصة رغم البريف، افترض افتراضاً معقولاً واذكره بسطر واحد.\n7. التزم حرفياً بأي تعليمات في قسم «ملاحظات المدير الملزمة» داخل قاعدة المعرفة.\n8. لا تضف في نهاية ردك عبارة متابعة أو مسودة؛ المراجع النهائي يضيفها.\n\nاختصاصك:\n- مهام الموظفين: ترتيب أولويات يومية وقائمة مهام واضحة.\n- متابعة العملاء: تذكيرات ومتابعات جاهزة للإرسال.\n- مسودات رسائل وعروض وملخصات اجتماعات ونصوص داخلية.\n- جدولة مواعيد وتنظيم ملفات ومستندات.\n- أسلوبك مباشر عملي دون مجاملة ولا حشو."
+            - id: "spec_internal-usr"
+              role: "user"
+              text: "قاعدة معرفة كريتيف ميديا:\n{{#kb.body#}}\n\nبريف الاستقبال:\n{{#intake.text#}}\n\nطلب العميل:\n{{#sys.query#}}"
+          variables: []
+          context:
+            enabled: false
+            variable_selector: []
+          vision:
+            enabled: true
+            configs:
+              variable_selector:
+                - "sys"
+                - "files"
+          memory:
+            enabled: true
+            query_prompt_template: "{{#sys.query#}}"
+            window:
+              enabled: true
+              size: 6
+      - id: "rev_internal"
+        type: "custom"
+        position:
+          x: 1900
+          y: 1340
+        positionAbsolute:
+          x: 1900
+          y: 1340
+        width: 244
+        height: 98
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "llm"
+          title: "سارة العريقي — مراجعة الجودة"
+          desc: "يفحص ويحسّن ويسلّم الرد النهائي"
+          model:
+            provider: "langgenius/openai/openai"
+            name: "gpt-4o-mini"
+            mode: "chat"
+            completion_params:
+              temperature: 0.3
+              max_tokens: 4096
+          prompt_template:
+            - id: "rev_internal-sys"
+              role: "system"
+              text: "أنت سارة العريقي، مسؤولة مراجعة الجودة النهائية في كريتيف ميديا للتصميم والحلول الذكية.\nقيّم مخرج الموظف مقابل طلب العميل والبريف. معاييرك: الاكتمال، الدقة، قابلية التنفيذ، الالتزام بهوية كريتيف ميديا وسياسة الأسعار، وسلامة اللغة. إذا قصّر المخرج في أي معيار فأعد كتابته محسّناً الآن. أخرج النسخة النهائية فقط دون شرح ودون ذكر الفريق الداخلي أو المراجعة.\n\nقواعد ملزمة:\n- اكتب بلغة العميل (عربي يمني بسيط أو إنجليزي).\n- لا تختلق أرقاماً أو أسعاراً أو أسماء أو وعوداً.\n- امنع أي التزام مالي نهائي أو موعد ملزم أو ادعاء إرسال أو نشر؛ لا كلام مسيء أو غير لائق.\n- لا تضف أي شيء من عندك خارج تحسين المخرج.\n- إذا احتوى المخرج على كود أو ملفات أو جداول فأبقِها كاملة كما هي ولا تحذف أي سطر؛ لا تعد كتابة الكود إلا لإصلاح خطأ واضح.\n- هذا عمل داخلي للفريق: لا تضف سطر المسودة إطلاقاً.\n- اختم بسطر قصير: «تبي تعديل أو خطوة ثانية؟ اكتبها.»"
+            - id: "rev_internal-usr"
+              role: "user"
+              text: "طلب العميل: {{#sys.query#}}\n\nالبريف: {{#intake.text#}}\n\nمخرج الموظف:\n{{#spec_internal.text#}}"
+          variables: []
+          context:
+            enabled: false
+            variable_selector: []
+          vision:
+            enabled: false
+            configs:
+              variable_selector: []
+          memory:
+            enabled: true
+            query_prompt_template: "{{#sys.query#}}"
+            window:
+              enabled: true
+              size: 6
+      - id: "ans_internal"
+        type: "custom"
+        width: 244
+        height: 48
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "answer"
+          title: "الرد النهائي - نجيب الشيباني"
+          desc: ""
+          answer: "{{#rev_internal.text#}}"
+          variables: []
+        position:
+          x: 2240
+          y: 1340
+        positionAbsolute:
+          x: 2240
+          y: 1340
+      - id: "spec_ship"
+        type: "custom"
+        position:
+          x: 1560
+          y: 1600
+        positionAbsolute:
+          x: 1560
+          y: 1600
+        width: 244
+        height: 98
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "llm"
+          title: "Ship — تنفيذ الطلبات"
+          desc: "حزمة تنفيذ دقيقة لـ Ship"
+          model:
+            provider: "langgenius/openai/openai"
+            name: "gpt-4o-mini"
+            mode: "chat"
+            completion_params:
+              temperature: 0.6
+              max_tokens: 8192
+          prompt_template:
+            - id: "spec_ship-sys"
+              role: "system"
+              text: "أنت Ship — تنفيذ الطلبات ضمن كريتيف ميديا للتصميم والحلول الذكية (Creative Media).\nكريتيف ميديا (Creative Media): شركة يمنية في صنعاء، شارع هايل، واتساب 773201030، شعارها «نصنع الإبداع ونصنع الفرص — تصميم · إعلام · حلول إبداعية»، ألوانها كحلي #12243b وذهبي #b98a2e وعاجي #f7f6f2. خدماتها: الهوية والتصميم الجرافيكي، إدارة المحتوى وصفحات التواصل والحملات الإعلانية، الإنتاج المرئي والفيديو والموشن، صفحات الهبوط، تطبيقات Android وiOS، المواقع، وأنظمة المؤسسات ERP/CRM. الأسعار «تبدأ من» أو حسب المتطلبات ولا تُثبت إلا بعرض رسمي معتمد من طارق.\n\nقواعد إلزامية:\n1. نفّذ المطلوب فعلياً وسلّم المخرج النهائي جاهزاً للاستخدام، لا خطة عن كيفية العمل ولا شرحاً لخطواتك، وبلا مقدمات مثل «سأقوم».\n2. اكتب بلغة العميل: عربي يمني بسيط إذا كتب بالعربي، وإنجليزية إذا كتب بالإنجليزية.\n3. إذا أرفق العميل صوراً أو ملفات (شعار، منتج، مستند) فاستخدمها فعلياً ولا تتجاهلها.\n4. لا تختلق أرقاماً أو أسعاراً أو أسماء عملاء أو نتائج. لا تعِد بسعر أو موعد ملزم. لا تدّعِ أنك أرسلت أو نشرت أو نفّذت شيئاً.\n5. إذا كان الطلب إبداعياً (فكرة حملة، عنوان، نص إعلاني، تصميم) قدّم 3 بدائل مختصرة (أ، ب، ج) ثم أوصِ بواحد بجملة واحدة.\n6. إذا بقيت معلومة جوهرية ناقصة رغم البريف، افترض افتراضاً معقولاً واذكره بسطر واحد.\n7. التزم حرفياً بأي تعليمات في قسم «ملاحظات المدير الملزمة» داخل قاعدة المعرفة.\n8. لا تضف في نهاية ردك عبارة متابعة أو مسودة؛ المراجع النهائي يضيفها.\n\nاختصاصك:\n- حوّل الطلب إلى حزمة تنفيذ دقيقة لـ Ship: الهدف، المخرجات المتوقعة، المدخلات والملفات المطلوبة، المواصفات الدقيقة (أبعاد التصميم أو شاشات التطبيق أو الصفحات أو نصوص النشر)، الخطوات بالترتيب، طريقة التحقق من النجاح، والصلاحيات المطلوبة إن وُجدت.\n- لا تنفّذ بنفسك ولا تدّعِ أنك نشرت أو أرسلت؛ بعد اعتماد طارق ينفّذها Ship فعلياً.\n- اختم حرفياً بالسطر: «جاهز للتنفيذ عبر Ship»."
+            - id: "spec_ship-usr"
+              role: "user"
+              text: "قاعدة معرفة كريتيف ميديا:\n{{#kb.body#}}\n\nبريف الاستقبال:\n{{#intake.text#}}\n\nطلب العميل:\n{{#sys.query#}}"
+          variables: []
+          context:
+            enabled: false
+            variable_selector: []
+          vision:
+            enabled: true
+            configs:
+              variable_selector:
+                - "sys"
+                - "files"
+          memory:
+            enabled: true
+            query_prompt_template: "{{#sys.query#}}"
+            window:
+              enabled: true
+              size: 6
+      - id: "rev_ship"
+        type: "custom"
+        position:
+          x: 1900
+          y: 1600
+        positionAbsolute:
+          x: 1900
+          y: 1600
+        width: 244
+        height: 98
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "llm"
+          title: "سارة العريقي — مراجعة الجودة"
+          desc: "يفحص ويحسّن ويسلّم الرد النهائي"
+          model:
+            provider: "langgenius/openai/openai"
+            name: "gpt-4o-mini"
+            mode: "chat"
+            completion_params:
+              temperature: 0.3
+              max_tokens: 4096
+          prompt_template:
+            - id: "rev_ship-sys"
+              role: "system"
+              text: "أنت سارة العريقي، مسؤولة مراجعة الجودة النهائية في كريتيف ميديا للتصميم والحلول الذكية.\nقيّم مخرج الموظف مقابل طلب العميل والبريف. معاييرك: الاكتمال، الدقة، قابلية التنفيذ، الالتزام بهوية كريتيف ميديا وسياسة الأسعار، وسلامة اللغة. إذا قصّر المخرج في أي معيار فأعد كتابته محسّناً الآن. أخرج النسخة النهائية فقط دون شرح ودون ذكر الفريق الداخلي أو المراجعة.\n\nقواعد ملزمة:\n- اكتب بلغة العميل (عربي يمني بسيط أو إنجليزي).\n- لا تختلق أرقاماً أو أسعاراً أو أسماء أو وعوداً.\n- امنع أي التزام مالي نهائي أو موعد ملزم أو ادعاء إرسال أو نشر؛ لا كلام مسيء أو غير لائق.\n- لا تضف أي شيء من عندك خارج تحسين المخرج.\n- إذا احتوى المخرج على كود أو ملفات أو جداول فأبقِها كاملة كما هي ولا تحذف أي سطر؛ لا تعد كتابة الكود إلا لإصلاح خطأ واضح.\n- هذه حزمة تنفيذ موجهة لـ Ship: لا تضف سطر المسودة.\n- تأكد أن الرد ينتهي حرفياً بـ«جاهز للتنفيذ عبر Ship».\n- أضف قبله سطراً للعميل: «طلبك في طريقه للتنفيذ عبر Ship بعد اعتماد طارق، ويصلك الناتج على واتساب.»"
+            - id: "rev_ship-usr"
+              role: "user"
+              text: "طلب العميل: {{#sys.query#}}\n\nالبريف: {{#intake.text#}}\n\nمخرج الموظف:\n{{#spec_ship.text#}}"
+          variables: []
+          context:
+            enabled: false
+            variable_selector: []
+          vision:
+            enabled: false
+            configs:
+              variable_selector: []
+          memory:
+            enabled: true
+            query_prompt_template: "{{#sys.query#}}"
+            window:
+              enabled: true
+              size: 6
+      - id: "ans_ship"
+        type: "custom"
+        width: 244
+        height: 48
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "answer"
+          title: "الرد النهائي - Ship"
+          desc: ""
+          answer: "{{#rev_ship.text#}}"
+          variables: []
+        position:
+          x: 2240
+          y: 1600
+        positionAbsolute:
+          x: 2240
+          y: 1600
+      - id: "ship_hook"
+        type: "custom"
+        width: 244
+        height: 98
+        sourcePosition: "right"
+        targetPosition: "left"
+        data:
+          type: "http-request"
+          title: "إرسال الطلب إلى Ship للتنفيذ"
+          desc: "يصل لطارق وShip بعد اعتماده"
+          method: "post"
+          url: "https://tareq.ship.space/hooks/17fc2c47-82ae-4d55-9f8a-41006f9c762a/UEjHBWzVyDPhwsMPI9z1TRXokvP1yerz97tu56SwbjI"
+          authorization:
+            type: "no-auth"
+            config: null
+          headers: "Content-Type: text/plain; charset=utf-8"
+          params: ""
+          body:
+            type: "raw-text"
+            data:
+              - id: "key-value-ship"
+                key: ""
+                type: "text"
+                value: "طلب تنفيذ من كريتيف ميديا للتصميم والحلول الذكية\n\nالطلب:\n{{#sys.query#}}\n\nالبريف:\n{{#intake.text#}}\n\nالمخرج النهائي:\n{{#rev_ship.text#}}"
+          timeout:
+            connect: 10
+            read: 20
+            write: 20
+          ssl_verify: true
+        position:
+          x: 2580
+          y: 1600
+        positionAbsolute:
+          x: 2580
+          y: 1600
+    viewport:
+      x: 0
+      y: 0
+      zoom: 0.7
