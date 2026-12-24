@@ -1033,6 +1033,16 @@
 
   async function uploadFile(file) {
     const key = getKey();
+    if (!key && getGeminiKey()) {
+      const isImg = (file.type || "").startsWith("image/") || /\.(png|jpe?g|webp|gif)$/i.test(file.name);
+      const lid = "local-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+      if (isImg) {
+        if (file.size > 5 * 1024 * 1024) throw new Error("حجم الصورة أكبر من 5 ميجا. اختر صورة أصغر.");
+        const dataUrl = await readFileDataURL(file);
+        return { id: lid, name: file.name, type: "image", dataUrl };
+      }
+      return { id: lid, name: file.name, type: "document" };
+    }
     if (!key) throw new Error("أضف مفتاح Dify API أولاً.");
     const form = new FormData();
     form.append("file", file);
@@ -1049,6 +1059,151 @@
     const data = await res.json();
     const isImage = (file.type || "").startsWith("image/") || /\.(png|jpe?g|webp|gif)$/i.test(file.name);
     return { id: data.id, name: file.name, type: isImage ? "image" : "document" };
+  }
+
+  /* ---------- Direct Gemini team (بدون Dify) ---------- */
+  const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
+  const PROMPTS_BASE = "https://raw.githubusercontent.com/tareqaa555-beep/creative-media-site/main/team-prompts/";
+  const KB_URL = "https://raw.githubusercontent.com/tareqaa555-beep/creative-media-site/main/kb-team.txt";
+  const GEMINI_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash"];
+  const ROUTER_PROMPT = "أنت موزّع طلبات فريق كريتيف ميديا. اقرأ البريف التالي واختر القسم الأنسب فقط.\nالأقسام:\nstrategy: الاستراتيجية وخدمة العملاء (خطط، حملات، ردود، عروض)\ncontent: كتابة المحتوى والإعلانات (نصوص منشورات، إعلانات، سكربتات)\ndesign: تصميم البوسترات والفيديو (تصور بصري، هوية، بوستر، فيديو)\npublish: نشر المحتوى على المنصات (جدول نشر، خطط منصات، توقيت)\ntech: تطوير التطبيقات والأنظمة (تطبيق، موقع، نظام)\ninternal: المساعد الداخلي للفريق (مهام، متابعة عملاء، تنظيم داخلي)\nship: تنفيذ الطلبات عبر Ship (فقط إذا طلب العميل صراحة «نفّذ عبر Ship» أو تنفيذ فعلي)\nأجب بكلمة واحدة فقط: معرف القسم بالإنجليزي دون أي شرح.";
+  function getGeminiKey() { return ((CFG.geminiKey || "") + "").trim() || (localStorage.getItem("cm_gemini_key") || "").trim(); }
+  function readFileDataURL(file) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result || ""));
+      r.onerror = () => reject(new Error("تعذر قراءة الملف"));
+      r.readAsDataURL(file);
+    });
+  }
+  const promptCache = {};
+  async function fetchPromptFile(name) {
+    if (promptCache[name]) return promptCache[name];
+    const lsKey = "cm_team_prompt_" + name;
+    try {
+      const res = await fetch(PROMPTS_BASE + name + ".txt", { cache: "no-store" });
+      if (res.ok) {
+        const txt = (await res.text()).trim();
+        if (txt) { promptCache[name] = txt; try { localStorage.setItem(lsKey, txt); } catch {} return txt; }
+      }
+    } catch {}
+    const cached = localStorage.getItem(lsKey);
+    if (cached) { promptCache[name] = cached; return cached; }
+    throw new Error("تعذر تحميل برومبت الفريق. تحقق من الإنترنت ثم أعد المحاولة.");
+  }
+  let kbCache = null;
+  async function fetchKB() {
+    if (kbCache !== null) return kbCache;
+    try {
+      const res = await fetch(KB_URL, { cache: "no-store" });
+      if (res.ok) { const t = (await res.text()).trim(); if (t) { kbCache = t; try { localStorage.setItem("cm_team_kb", t); } catch {} return t; } }
+    } catch {}
+    const c = localStorage.getItem("cm_team_kb");
+    kbCache = c || "";
+    return kbCache;
+  }
+  async function geminiCall({ system, history, userText, images, temperature = 0.7 }) {
+    const key = getGeminiKey();
+    if (!key) throw new Error("أضف مفتاح Gemini API أولاً.");
+    const contents = [];
+    (history || []).forEach(m => { if (m && m.text) contents.push({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: String(m.text) }] }); });
+    const parts = [{ text: userText }];
+    (images || []).forEach(img => {
+      if (img && img.dataUrl) {
+        const mm = /^data:([^;]+);base64,(.*)$/.exec(img.dataUrl);
+        if (mm) parts.push({ inline_data: { mime_type: mm[1], data: mm[2] } });
+      }
+    });
+    contents.push({ role: "user", parts });
+    const body = { contents, generationConfig: { temperature, maxOutputTokens: 4096 } };
+    if (system) body.systemInstruction = { parts: [{ text: system }] };
+    let lastErr = null;
+    for (const model of GEMINI_MODELS) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => { try { ctrl.abort(); } catch {} }, 60000);
+      try {
+        const res = await fetch(GEMINI_BASE + "/" + model + ":generateContent", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+          body: JSON.stringify(body),
+          signal: ctrl.signal
+        });
+        clearTimeout(timer);
+        if (res.ok) {
+          const j = await res.json();
+          const cand = j.candidates && j.candidates[0];
+          const text = cand && cand.content && cand.content.parts ? cand.content.parts.map(p => p.text || "").join("") : "";
+          if (text && text.trim()) return text.trim();
+          lastErr = new Error("لم يصل رد من النموذج. حاول مرة أخرى.");
+          continue;
+        }
+        const raw = await res.text().catch(() => "");
+        let msg = raw;
+        try { const jj = JSON.parse(raw); msg = (jj.error && jj.error.message) || raw; } catch {}
+        if (res.status === 400 || res.status === 401 || res.status === 403) { const e = new Error("مفتاح Gemini غير صحيح أو غير مفعّل."); e.code = "badkey"; throw e; }
+        if (res.status === 429) { const e = new Error("quota429"); e.code = "quota429"; lastErr = e; break; }
+        lastErr = new Error(msg || ("خطأ من Gemini (" + res.status + ")"));
+        continue;
+      } catch (e) {
+        clearTimeout(timer);
+        if (e && e.code) throw e;
+        lastErr = new Error(/abort/i.test(String(e && e.name)) ? "الاتصال بطيء أو انقطع. تحقق من الشبكة ثم أعد المحاولة." : "تعذر الاتصال بخدمة Gemini. تحقق من الشبكة ثم أعد المحاولة.");
+      }
+    }
+    throw lastErr || new Error("تعذر الحصول على رد من النموذج.");
+  }
+  function getHistoricalContext(limit = 6) {
+    return (state.messages || []).slice(-limit).map(m => ({ role: m.role, text: String(m.text || "").slice(0, 1500) })).filter(m => m.text);
+  }
+  function filesNote(files) {
+    const docs = (files || []).filter(f => f && f.type !== "image").map(f => f.name).filter(Boolean);
+    return docs.length ? "\n\nملفات مرفقة: " + docs.join("، ") : "";
+  }
+  async function routeBrief(brief) {
+    try {
+      const out = await geminiCall({ system: ROUTER_PROMPT, userText: brief, temperature: 0.1 });
+      const m = /(strategy|content|design|publish|tech|internal|ship)/i.exec(out);
+      const id = m ? m[1].toLowerCase() : "strategy";
+      return ["strategy", "content", "design", "publish", "tech", "internal", "ship"].includes(id) ? id : "strategy";
+    } catch (e) { if (e && e.code) throw e; return "strategy"; }
+  }
+  async function runDirectTeam({ query, directStaff, bubbleEl, files }) {
+    const history = getHistoricalContext(6);
+    const images = (files || []).filter(f => f && f.dataUrl);
+    let brief = query;
+    if (!directStaff) {
+      const intakePrompt = await fetchPromptFile("intake");
+      const kb = await fetchKB();
+      state.typingStaff = "intake"; renderStaff();
+      setBubbleStaff(bubbleEl, byId.intake, true);
+      const uText = "رسالة العميل: " + query + "\n\nقاعدة معرفة كريتيف ميديا:\n" + kb + filesNote(files);
+      const reply = await geminiCall({ system: intakePrompt, history, userText: uText, images, temperature: 0.6 });
+      const asks = reply.includes("أسئلة:") && !reply.trim().startsWith("البريف:");
+      if (asks) {
+        setBubbleStaff(bubbleEl, byId.intake, false);
+        finalizeAssistantMessage(bubbleEl, reply, byId.intake);
+        return { text: reply, staff: "intake" };
+      }
+      brief = reply;
+    }
+    const targetId = directStaff ? directStaff.id : await routeBrief(brief);
+    const target = byId[targetId] || byId.strategy;
+    state.typingStaff = target.id; renderStaff();
+    setBubbleStaff(bubbleEl, target, true);
+    const specPrompt = await fetchPromptFile("spec_" + targetId);
+    const kb2 = await fetchKB();
+    const briefText = directStaff ? ("طلب مباشر من العميل إلى " + target.name + ".") : brief;
+    const specUser = "قاعدة معرفة كريتيف ميديا:\n" + kb2 + "\n\nبريف الاستقبال:\n" + briefText + "\n\nطلب العميل:\n" + query + filesNote(files);
+    const draft = await geminiCall({ system: specPrompt, history: directStaff ? history : [], userText: specUser, images, temperature: 0.7 });
+    state.typingStaff = "review"; renderStaff();
+    setBubbleStaff(bubbleEl, byId.review, true);
+    const revName = targetId === "ship" ? "rev_ship" : (targetId === "internal" ? "rev_internal" : "rev_standard");
+    const revPrompt = await fetchPromptFile(revName);
+    const revUser = "طلب العميل:\n" + query + "\n\nالبريف: " + briefText + "\n\nمخرج الموظف:\n" + draft + filesNote(files);
+    const finalText = await geminiCall({ system: revPrompt, userText: revUser, temperature: 0.5 });
+    setBubbleStaff(bubbleEl, byId.review, false);
+    finalizeAssistantMessage(bubbleEl, finalText, byId.review);
+    return { text: finalText, staff: "review" };
   }
 
   /* ---------- Send flow ---------- */
@@ -1070,9 +1225,10 @@
       return;
     }
     const key = getKey();
-    if (!key) {
+    const gemKey = getGeminiKey();
+    if (!key && !gemKey) {
       openSettings();
-      toast("أضف مفتاح Dify API لتشغيل المحادثة");
+      toast("أضف مفتاح تشغيل للوكلاء");
       return;
     }
 
@@ -1108,7 +1264,17 @@
     scrollBottom();
 
     try {
-      const result = await streamChat({ query, files, bubbleEl, directStaff });
+      let result;
+      if (gemKey) {
+        try {
+          result = await runDirectTeam({ query, directStaff, bubbleEl, files });
+        } catch (e) {
+          if (e && e.code === "quota429" && key) { result = await streamChat({ query, files, bubbleEl, directStaff }); }
+          else throw e;
+        }
+      } else {
+        result = await streamChat({ query, files, bubbleEl, directStaff });
+      }
       state.messages.push({ id: "u-" + Date.now(), role: "user", text: displayText, at: Date.now() });
       state.messages.push({ id: msgId, role: "assistant", text: result.text, staff: result.staff, rating: 0, at: Date.now() });
       if (state.messages.length > 60) state.messages = state.messages.slice(-60);
@@ -1138,6 +1304,8 @@
 
   function friendlyError(msg) {
     const s = String(msg || "");
+    if (/quota429/i.test(s) || /RESOURCE_EXHAUSTED/i.test(s)) return "خلصت حصة Gemini اليومية، حاول لاحقاً أو تواصل معنا.";
+    if (/^مفتاح Gemini/i.test(s)) return s + " افتح إعداد الاتصال وتحقق من المفتاح.";
     if (/credit|quota|exceeded|insufficient/i.test(s)) return "انتهت حصة النموذج في Dify. راجع خطة Dify أو أضف مزوّد نموذج خاصاً ثم أعد المحاولة.";
     if (/invalid|unauthorized|401/i.test(s)) return "مفتاح Dify API غير صحيح. افتح إعداد الاتصال وألصق المفتاح من جديد.";
     if (/workflow|body type|node/i.test(s)) return "حدث خطأ في سير عمل Dify: " + s;
@@ -1498,7 +1666,7 @@
     saveTasks(tasks); renderTasks();
     closeQuick();
     const msg = `طلب سريع جديد\nالعميل: ${name}\nواتساب: ${phone || "غير مذكور"}\nالخدمة: ${service}\nالتفاصيل: ${details || "يرجى تجهيز العرض المناسب"}`;
-    if (!getKey()) { els.input.value = msg; autoResize(); openSettings(); toast("أضف مفتاح Dify لإرسال الطلب، والبيانات انحفظت"); return; }
+    if (!getKey() && !getGeminiKey()) { els.input.value = msg; autoResize(); openSettings(); toast("أضف مفتاح تشغيل للوكلاء، والبيانات انحفظت"); return; }
     sendMessage(msg);
   }
 
@@ -1644,7 +1812,7 @@
     if (flushingQueue || !navigator.onLine || state.busy) return;
     const q = getQueue();
     if (!q.length) { updateNetBar(); return; }
-    if (!getKey()) { updateNetBar(); toast("عندك رسائل بانتظار الإرسال، أضف مفتاح Dify"); openSettings(); return; }
+    if (!getKey() && !getGeminiKey()) { updateNetBar(); toast("عندك رسائل بانتظار الإرسال، أضف مفتاح تشغيل للوكلاء"); openSettings(); return; }
     flushingQueue = true;
     try {
       while (navigator.onLine) {
@@ -1654,7 +1822,7 @@
         saveQueue(current);
         updateNetBar();
         await sendMessage(item.text);
-        if (!getKey()) break;
+        if (!getKey() && !getGeminiKey()) break;
       }
     } finally {
       flushingQueue = false;
@@ -1844,7 +2012,7 @@
     });
 
     els.attachBtn.addEventListener("click", () => {
-      if (!getKey()) { openSettings(); toast("أضف مفتاح Dify API أولاً"); return; }
+      if (!getKey() && !getGeminiKey()) { openSettings(); toast("أضف مفتاح تشغيل للوكلاء"); return; }
       els.fileInput.click();
     });
     if (els.pasteBtn) els.pasteBtn.addEventListener("click", async () => {
@@ -1893,7 +2061,7 @@
     els.suggestions.querySelectorAll("button").forEach((btn, i) => {
       btn.addEventListener("click", () => {
         const text = SUGGESTIONS[i];
-        if (!getKey()) { openSettings(); toast("أضف مفتاح Dify API لتشغيل المحادثة"); return; }
+        if (!getKey() && !getGeminiKey()) { openSettings(); toast("أضف مفتاح تشغيل للوكلاء"); return; }
         els.input.value = text;
         autoResize();
         sendMessage(text);
