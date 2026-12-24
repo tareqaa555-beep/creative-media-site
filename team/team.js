@@ -3,6 +3,7 @@
 
   const CFG = window.TEAM_CONFIG || {};
   const API_BASE = (CFG.apiBase || "https://api.dify.ai/v1").replace(/\/+$/, "");
+  const SHIP_HOOK_URL = "https://tareq.ship.space/hooks/17fc2c47-82ae-4d55-9f8a-41006f9c762a/UEjHBWzVyDPhwsMPI9z1TRXokvP1yerz97tu56SwbjI";
   const KEY_STORE = "cm_dify_api_key";
   const CONV_STORE = "cm_team_conversation_id";
   const MSG_STORE = "cm_team_messages";
@@ -1250,8 +1251,19 @@
     const revUser = "طلب العميل:\n" + query + "\n\nالبريف: " + briefText + "\n\nمخرج الموظف:\n" + draft + filesNote(files);
     const finalText = await geminiCall({ system: revPrompt, userText: revUser, temperature: 0.5 });
     setBubbleStaff(bubbleEl, byId.review, false);
-    finalizeAssistantMessage(bubbleEl, finalText, byId.review);
-    return { text: finalText, staff: "review" };
+    let dispatchNote = "";
+    if (targetId === "ship") {
+      try {
+        const prof = getClientProfile();
+        const res = await fetch(SHIP_HOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: "طلب تنفيذ من فريق كريتيف ميديا", request: query, brief: briefText, plan: draft, staff: target.name, client: prof && prof.name ? prof.name : "" }) });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        dispatchNote = "\n\n---\n✅ أُرسل الطلب إلى Ship للتنفيذ الفعلي، ويصلك الناتج على تيليجرام.";
+      } catch (e) {
+        dispatchNote = "\n\n---\n⚠️ تعذر إرسال الطلب إلى Ship الآن. حاول مرة أخرى بعد قليل.";
+      }
+    }
+    finalizeAssistantMessage(bubbleEl, finalText + dispatchNote, byId.review);
+    return { text: finalText + dispatchNote, staff: "review" };
   }
 
   /* ---------- Send flow ---------- */
