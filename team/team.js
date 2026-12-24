@@ -10,6 +10,12 @@
   const LIB_STORE = "cm_team_library";
   const STATUS_STORE = "cm_team_status";
   const CLIENT_STORE = "cm_team_client";
+  const CHATS_STORE = "cm_team_chats";
+  const RATINGS_STORE = "cm_team_ratings";
+  const TASKS_STORE = "cm_team_tasks";
+  const LEADS_STORE = "cm_team_leads";
+  const REPORT_STORE = "cm_team_last_report";
+  const UPSALE_STORE = "cm_team_upsells";
 
   const STAFF = [
     { id: "strategy", name: "سالم العزي", role: "المدير الإبداعي للاستراتيجية وخدمة العملاء", short: "الاستراتيجية وخدمة العملاء", initial: "س", color: "linear-gradient(135deg,#12243b,#2f527c)", photo: "avatars/salim.jpg", direct: true },
@@ -64,10 +70,20 @@
     clientPhone: $("#clientPhone"),
     clientColors: $("#clientColors"),
     clientAudience: $("#clientAudience"),
-    clientNotes: $("#clientNotes"),
+    clientNotes: $("#clientNotes"), clientDeal: $("#clientDeal"), clientPaid: $("#clientPaid"),
     clientCancel: $("#clientCancel"),
     clientSave: $("#clientSave"),
-    statusChips: $("#statusChips"),
+    statusChips: $("#statusChips"), netBar: $("#netBar"),
+    chatsBtn: $("#chatsBtn"), calendarBtn: $("#calendarBtn"), adminBtn: $("#adminBtn"),
+    stripLibraryBtn: $("#stripLibraryBtn"), stripProfileBtn: $("#stripProfileBtn"),
+    chatsModal: $("#chatsModal"), chatSearch: $("#chatSearch"), chatList: $("#chatList"), chatsClose: $("#chatsClose"), chatsNew: $("#chatsNew"),
+    calendarModal: $("#calendarModal"), taskTitle: $("#taskTitle"), taskDate: $("#taskDate"), taskTime: $("#taskTime"), taskNote: $("#taskNote"), addTaskBtn: $("#addTaskBtn"), taskList: $("#taskList"), calendarClose: $("#calendarClose"),
+    adminModal: $("#adminModal"), adminContent: $("#adminContent"), adminClose: $("#adminClose"),
+    imageBtn: $("#imageBtn"), imageModal: $("#imageModal"), posterTitle: $("#posterTitle"), posterSub: $("#posterSub"), posterPhone: $("#posterPhone"), posterScheme: $("#posterScheme"), posterPreview: $("#posterPreview"), posterGenerate: $("#posterGenerate"), posterDownloadPng: $("#posterDownloadPng"), posterDownloadSvg: $("#posterDownloadSvg"), imageClose: $("#imageClose"),
+    quickBtn: $("#quickBtn"), quickModal: $("#quickModal"), quickName: $("#quickName"), quickPhone: $("#quickPhone"), quickService: $("#quickService"), quickDetails: $("#quickDetails"), quickSave: $("#quickSave"), quickClose: $("#quickClose"),
+    widgetBtn: $("#widgetBtn"), widgetModal: $("#widgetModal"), widgetCode: $("#widgetCode"), widgetCopy: $("#widgetCopy"), widgetClose: $("#widgetClose"),
+    templatesBtn: $("#templatesBtn"), templatesModal: $("#templatesModal"), templatesList: $("#templatesList"), templatesClose: $("#templatesClose"),
+    docsBtn: $("#docsBtn"), docsModal: $("#docsModal"), docType: $("#docType"), docClient: $("#docClient"), docAmount: $("#docAmount"), docDetails: $("#docDetails"), docsClose: $("#docsClose"), docsPrint: $("#docsPrint"),
     installBtn: $("#installBtn"),
     installCta: $("#installCta"),
     toast: $("#toast")
@@ -81,7 +97,9 @@
     busy: false,
     typingStaff: null,
     status: localStorage.getItem(STATUS_STORE) || "working",
-    voiceAsked: false
+    voiceAsked: false,
+    chats: readJSON(CHATS_STORE, []),
+    chatId: localStorage.getItem("cm_team_active_chat") || ""
   };
 
   function readJSON(key, fallback) {
@@ -250,6 +268,8 @@
     els.clientColors.value = p.colors || "";
     els.clientAudience.value = p.audience || "";
     els.clientNotes.value = p.notes || "";
+    if (els.clientDeal) els.clientDeal.value = p.deal || "";
+    if (els.clientPaid) els.clientPaid.value = p.paid || "";
     els.clientModal.classList.remove("hidden");
     els.clientName.focus();
   }
@@ -260,9 +280,17 @@
       phone: els.clientPhone.value.trim(),
       colors: els.clientColors.value.trim(),
       audience: els.clientAudience.value.trim(),
-      notes: els.clientNotes.value.trim()
+      notes: els.clientNotes.value.trim(),
+      deal: Number((els.clientDeal && els.clientDeal.value) || 0),
+      paid: Number((els.clientPaid && els.clientPaid.value) || 0)
     };
+    const prev = getClientProfile();
     localStorage.setItem(CLIENT_STORE, JSON.stringify(p));
+    if ((p.name || p.phone) && (!prev.name || prev.name !== p.name) && els.input && !els.input.value.trim()) {
+      els.input.value = "مرحباً " + (p.name || "") + " 👋 نحن من فريق Creative Media، سعداء بتواصلكم معنا. جاهزين نخدمكم بأفضل صورة، تحب نبدأ بمناقشة فكرتكم؟";
+      autoResize();
+    }
+    touchLead();
     closeClient();
     toast("تم حفظ ملف العميل، الفريق سيستخدمه تلقائياً");
   }
@@ -413,6 +441,236 @@
     }
   }
 
+  /* ---------- Multi-conversations, ratings, tasks, admin, PDF ---------- */
+  function loadChats() { return readJSON(CHATS_STORE, []); }
+  function saveChats(chats) { saveJSON(CHATS_STORE, chats.slice(0, 60)); }
+  function currentChatTitle() {
+    const firstUser = state.messages.find(m => m.role === "user");
+    const p = getClientProfile();
+    return (firstUser ? firstUser.text.split("\n")[0] : (p.name || "محادثة")).trim().slice(0, 70) || "محادثة";
+  }
+  function persistCurrentChat() {
+    if (!state.messages.length) return;
+    const chats = loadChats();
+    let chat = chats.find(c => c.id === state.chatId);
+    if (!chat) {
+      state.chatId = "c-" + Date.now();
+      chat = { id: state.chatId, createdAt: Date.now() };
+      chats.unshift(chat);
+    }
+    chat.title = currentChatTitle();
+    chat.client = getClientProfile().name || "";
+    chat.messages = state.messages.slice(-60);
+    chat.conversationId = state.conversationId || "";
+    chat.status = state.status;
+    chat.updatedAt = Date.now();
+    saveChats(chats);
+    localStorage.setItem("cm_team_active_chat", state.chatId);
+  }
+  function startNewChat() {
+    if (state.busy) { toast("انتظر انتهاء الرد الحالي"); return; }
+    if (state.messages.length) persistCurrentChat();
+    state.chatId = ""; state.conversationId = ""; state.messages = []; state.attachments = []; state.activeDirect = null;
+    localStorage.removeItem(CONV_STORE); localStorage.removeItem(MSG_STORE); localStorage.removeItem("cm_team_active_chat");
+    els.input.placeholder = "تحدث إلى فريق عمل Creative Media";
+    const oldInner = els.messages.querySelector(".messages-inner"); if (oldInner) oldInner.innerHTML = "";
+    showWelcome(); updateDirectUI(); renderStaff(); renderStatus(); autoResize(); els.input.focus();
+    setStatus("working", true);
+    toast("بدأت محادثة جديدة");
+  }
+  function openChat(id) {
+    if (state.busy) { toast("انتظر انتهاء الرد الحالي"); return; }
+    const chat = loadChats().find(c => c.id === id);
+    if (!chat) return;
+    state.chatId = chat.id; state.conversationId = chat.conversationId || "";
+    state.messages = chat.messages || []; state.status = chat.status || "working"; state.activeDirect = null;
+    localStorage.setItem("cm_team_active_chat", state.chatId);
+    saveJSON(MSG_STORE, state.messages);
+    if (state.conversationId) localStorage.setItem(CONV_STORE, state.conversationId); else localStorage.removeItem(CONV_STORE);
+    closeChats();
+    const oldInner = els.messages.querySelector(".messages-inner"); if (oldInner) oldInner.innerHTML = "";
+    if (!state.messages.length) showWelcome(); else { els.welcome.style.display = "none"; restoreHistory(); }
+    renderStatus(); updateDirectUI(); renderStaff(); els.input.focus();
+    toast("فتحت المحادثة");
+  }
+  function deleteChat(id) {
+    saveChats(loadChats().filter(c => c.id !== id));
+    if (id === state.chatId) {
+      state.chatId = ""; state.messages = []; state.conversationId = "";
+      localStorage.removeItem(MSG_STORE); localStorage.removeItem(CONV_STORE); localStorage.removeItem("cm_team_active_chat");
+      const oldInner = els.messages.querySelector(".messages-inner"); if (oldInner) oldInner.innerHTML = "";
+      showWelcome(); renderStatus();
+    }
+    renderChatList(els.chatSearch ? els.chatSearch.value : "");
+    toast("تم حذف المحادثة");
+  }
+  function renderChatList(filter = "") {
+    const all = loadChats().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const q = filter.trim().toLowerCase();
+    const list = all.filter(c => {
+      if (!q) return true;
+      const hay = ((c.title || "") + " " + (c.client || "") + " " + (c.messages || []).map(m => m.text || "").join(" ")).toLowerCase();
+      return hay.includes(q);
+    });
+    if (!list.length) { els.chatList.innerHTML = `<div class="library-empty">${all.length ? "ما فيه نتيجة للبحث." : "ما فيه محادثات محفوظة بعد."}</div>`; return; }
+    els.chatList.innerHTML = list.map(c => {
+      const d = new Date(c.updatedAt || c.createdAt || Date.now()).toLocaleDateString("ar-YE", { day: "numeric", month: "short" });
+      const count = (c.messages || []).filter(m => m.role === "assistant").length;
+      return `<div class="library-item" data-chat-id="${escapeHtml(c.id)}">
+        <div class="library-item-head"><span class="library-item-title">${escapeHtml(c.title || "محادثة")}</span><span class="library-item-meta">${escapeHtml(c.client || "بدون عميل")} · ${escapeHtml(d)}</span></div>
+        <div class="library-item-text">${escapeHtml((c.messages || []).filter(m => m.role === "user").map(m => m.text).join(" · ").slice(0, 180))}</div>
+        <div class="library-item-actions"><button type="button" data-open-chat>فتح</button><button type="button" class="danger" data-del-chat>حذف</button><span style="font-size:11px;color:var(--muted);align-self:center">${count} رد</span></div>
+      </div>`;
+    }).join("");
+    els.chatList.querySelectorAll("[data-chat-id]").forEach(card => {
+      const id = card.dataset.chatId;
+      card.querySelector("[data-open-chat]").addEventListener("click", () => openChat(id));
+      card.querySelector("[data-del-chat]").addEventListener("click", (e) => { e.stopPropagation(); deleteChat(id); });
+    });
+  }
+  function openChats() { renderChatList(""); els.chatsModal.classList.remove("hidden"); els.chatSearch.focus(); }
+  function closeChats() { els.chatsModal.classList.add("hidden"); }
+
+  function getRatings() { return readJSON(RATINGS_STORE, []); }
+  function getRating(msgId) { const r = getRatings().find(x => x.msgId === msgId); return r ? r.rating : 0; }
+  function setRating(msgId, rating, staff) {
+    const ratings = getRatings().filter(x => x.msgId !== msgId);
+    ratings.unshift({ msgId, rating, staffId: staff ? staff.id : "", staff: staff ? staff.name : "", at: Date.now() });
+    saveJSON(RATINGS_STORE, ratings.slice(0, 300));
+    const m = state.messages.find(x => x.id === msgId); if (m) { m.rating = rating; saveJSON(MSG_STORE, state.messages); persistCurrentChat(); }
+  }
+  function wireRating(el, staff) {
+    const msgId = el.dataset.msgId; if (!msgId) return;
+    const old = el.querySelector(".rating-row"); if (old) old.remove();
+    const row = document.createElement("div"); row.className = "rating-row";
+    const label = document.createElement("span"); label.className = "rating-label"; label.textContent = "قيّم الرد:"; row.appendChild(label);
+    for (let i = 1; i <= 5; i++) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "star" + (getRating(msgId) >= i ? " on" : ""); b.textContent = "★"; b.title = i + " من 5";
+      b.addEventListener("click", () => { setRating(msgId, i, staff); row.querySelectorAll(".star").forEach((st, idx) => st.classList.toggle("on", idx < i)); toast("شكراً على تقييمك " + "★".repeat(i)); });
+      row.appendChild(b);
+    }
+    el.querySelector(".msg-col").appendChild(row);
+  }
+
+  function exportPDF(rawText, staff) {
+    const w = window.open("", "_blank");
+    if (!w) { toast("المتصفح منع فتح نافذة التصدير، اسمح بالنوافذ المنبثقة"); return; }
+    const content = renderMarkdown(rawText);
+    w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>Creative Media - ${escapeHtml(staff ? staff.name : "رد")}</title><style>
+      @page{size:A4;margin:18mm}body{font-family:'Tajawal','Segoe UI',Tahoma,sans-serif;color:#162335;line-height:1.8;direction:rtl}
+      header{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #b98a2e;padding-bottom:12px;margin-bottom:18px}
+      header b{color:#12243b;font-size:18px}header span{color:#68717f;font-size:12px}
+      h1,h2,h3,h4{color:#12243b;line-height:1.5}pre{background:#12243b;color:#f3efe6;padding:12px;border-radius:10px;direction:ltr;text-align:left;white-space:pre-wrap;font-size:11px}
+      code{background:#f1ede4;padding:2px 5px;border-radius:4px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #e8e1d5;padding:6px 8px;text-align:right}th{background:#f8f2e4}
+      blockquote{border-inline-start:3px solid #b98a2e;padding:6px 12px;background:#fbf7ec;margin:8px 0}footer{margin-top:24px;border-top:1px solid #e8e1d5;padding-top:10px;font-size:11px;color:#68717f;text-align:center}
+    </style></head><body><header><b>Creative Media | كريتيف ميديا</b><span>${escapeHtml(staff ? staff.name : "فريق العمل")}</span></header><div>${content}</div><footer>تصميم · إعلام · حلول إبداعية · واتساب 773201030</footer></body></html>`);
+    w.document.close(); w.focus();
+    setTimeout(() => { try { w.print(); } catch {} }, 450);
+    toast("اختر «حفظ كـ PDF» من نافذة الطباعة");
+  }
+
+  function getTasks() { return readJSON(TASKS_STORE, []); }
+  function saveTasks(t) { saveJSON(TASKS_STORE, t.slice(0, 200)); }
+  function renderTasks() {
+    const tasks = getTasks().sort((a, b) => (a.date + " " + (a.time || "")).localeCompare(b.date + " " + (b.time || "")));
+    if (!tasks.length) { els.taskList.innerHTML = `<div class="library-empty">ما فيه مهام بعد. أضف مهمة نشر أو متابعة عميل وحدد وقتها.</div>`; return; }
+    els.taskList.innerHTML = tasks.map(t => `<div class="task-item ${t.done ? "done" : ""}" data-task-id="${escapeHtml(t.id)}">
+      <input type="checkbox" class="task-check" ${t.done ? "checked" : ""}>
+      <div class="task-body"><div class="task-title">${escapeHtml(t.title)}</div><div class="task-meta"><span>📅 ${escapeHtml(t.date || "")}${t.time ? " · " + escapeHtml(t.time) : ""}</span>${t.note ? "<span>" + escapeHtml(t.note) + "</span>" : ""}</div></div>
+      <button type="button" class="task-del" data-task-del title="حذف">×</button>
+    </div>`).join("");
+    els.taskList.querySelectorAll(".task-item").forEach(row => {
+      const id = row.dataset.taskId;
+      row.querySelector(".task-check").addEventListener("change", (e) => {
+        const tasks = getTasks(); const t = tasks.find(x => x.id === id); if (t) t.done = e.target.checked; saveTasks(tasks); renderTasks();
+      });
+      row.querySelector("[data-task-del]").addEventListener("click", () => { saveTasks(getTasks().filter(x => x.id !== id)); renderTasks(); toast("حذفت المهمة"); });
+    });
+  }
+  function addTask() {
+    const title = els.taskTitle.value.trim();
+    const date = els.taskDate.value;
+    if (!title) { toast("اكتب اسم المهمة أولاً"); return; }
+    if (!date) { toast("حدد تاريخ المهمة"); return; }
+    const tasks = getTasks();
+    tasks.push({ id: "t-" + Date.now(), title, date, time: els.taskTime.value || "", note: els.taskNote.value.trim(), done: false, notified: false, createdAt: Date.now() });
+    saveTasks(tasks);
+    els.taskTitle.value = ""; els.taskNote.value = ""; els.taskTime.value = "";
+    renderTasks(); toast("تمت إضافة المهمة");
+  }
+  function openCalendar() { renderTasks(); els.calendarModal.classList.remove("hidden"); }
+  function closeCalendar() { els.calendarModal.classList.add("hidden"); }
+  function showLocalNotification(title, body) {
+    if ("Notification" in window && Notification.permission === "granted") { try { new Notification(title, { body, icon: "icons/icon-192.png" }); return; } catch {} }
+    toast(title + ": " + body);
+  }
+  function checkTaskReminders() {
+    const now = new Date(); const pad = n => String(n).padStart(2, "0");
+    const stamp = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()) + " " + pad(now.getHours()) + ":" + pad(now.getMinutes());
+    const tasks = getTasks(); let changed = false;
+    tasks.forEach(t => {
+      if (!t.done && !t.notified && t.date && t.time && (t.date + " " + t.time) <= stamp) {
+        t.notified = true; changed = true;
+        showLocalNotification("تذكير مهمة - Creative Media", t.title + (t.note ? " · " + t.note : ""));
+      }
+    });
+    if (changed) saveTasks(tasks);
+  }
+
+  function openAdmin() { renderAdmin(); els.adminModal.classList.remove("hidden"); }
+  function closeAdmin() { els.adminModal.classList.add("hidden"); }
+  function renderAdmin() {
+    const chats = loadChats(); const ratings = getRatings(); const tasks = getTasks(); const lib = readJSON(LIB_STORE, []);
+    let replies = 0; const staffCount = {};
+    chats.forEach(c => (c.messages || []).forEach(m => { if (m.role === "assistant") { replies++; const k = m.staff || "unknown"; staffCount[k] = (staffCount[k] || 0) + 1; } }));
+    (state.messages || []).forEach(m => { if (m.role === "assistant" && !chats.some(c => c.id === state.chatId)) { replies++; } });
+    const ratingsByStaff = {};
+    ratings.forEach(r => { const k = r.staffId || "unknown"; if (!ratingsByStaff[k]) ratingsByStaff[k] = { sum: 0, n: 0 }; ratingsByStaff[k].sum += r.rating; ratingsByStaff[k].n++; });
+    const avg = ratings.length ? (ratings.reduce((a, r) => a + r.rating, 0) / ratings.length).toFixed(1) : "—";
+    const doneTasks = tasks.filter(t => t.done).length;
+    const staffRows = STAFF.filter(st => st.id !== "intake" && st.id !== "review" && (staffCount[st.id] || ratingsByStaff[st.id])).map(st => {
+      const rs = ratingsByStaff[st.id]; const avgS = rs && rs.n ? (rs.sum / rs.n).toFixed(1) : "—";
+      return `<tr><td>${escapeHtml(st.name)}</td><td>${staffCount[st.id] || 0}</td><td>${rs ? rs.n : 0}</td><td>${avgS}</td></tr>`;
+    }).join("");
+    const recentChats = chats.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 5).map(c => `<div class="admin-chat-item" data-admin-chat="${escapeHtml(c.id)}"><b>${escapeHtml(c.title || "محادثة")}</b><span>${escapeHtml(c.client || "")} · ${new Date(c.updatedAt || Date.now()).toLocaleDateString("ar-YE", { day: "numeric", month: "short" })}</span></div>`).join("");
+    els.adminContent.innerHTML = `
+      <div class="admin-grid">
+        <div class="admin-stat"><b>${chats.length}</b><span>محادثة محفوظة</span></div>
+        <div class="admin-stat"><b>${replies}</b><span>رد من الفريق</span></div>
+        <div class="admin-stat"><b>${avg}</b><span>متوسط التقييم ★</span></div>
+        <div class="admin-stat"><b>${lib.length}</b><span>ملف في المكتبة</span></div>
+        <div class="admin-stat"><b>${tasks.length - doneTasks}</b><span>مهمة متبقية</span></div>
+      </div>
+      <div class="admin-section"><h4>أداء الموظفين</h4>
+        <table class="admin-table"><thead><tr><th>الموظف</th><th>ردود</th><th>تقييمات</th><th>متوسط</th></tr></thead><tbody>${staffRows || '<tr><td colspan="4" style="color:var(--muted)">ما فيه بيانات كافية بعد</td></tr>'}</tbody></table>
+      </div>
+      <div class="admin-section"><h4>تقرير الأرباح حسب العميل</h4>${profitSection()}</div>
+      <div class="admin-section"><h4>متابعة العملاء (مرّ 3 أيام)</h4>
+        ${staleLeads().length ? staleLeads().map(l => `<div class="task-item" style="margin-bottom:6px"><div class="task-body"><div class="task-title">${escapeHtml(l.name)}</div><div class="task-meta"><span dir="ltr">${escapeHtml(l.phone || "بدون رقم")}</span><span>آخر تواصل: ${new Date(l.lastAt).toLocaleDateString("ar-YE", { day: "numeric", month: "short" })}</span></div></div><button type="button" class="msg-action" data-follow="${escapeHtml(l.key)}">واتساب متابعة</button></div>`).join("") : '<div class="library-empty">ولا عميل يحتاج متابعة حالياً.</div>'}
+      </div>
+      <div class="admin-section"><h4>التقارير والنسخ الاحتياطي</h4>
+        <div class="library-item-actions">
+          <button type="button" data-weekly-report>إرسال التقرير الأسبوعي واتساب</button>
+          <button type="button" data-export-backup>تصدير نسخة احتياطية</button>
+          <button type="button" data-import-backup>استعادة نسخة احتياطية</button>
+          <input type="file" id="backupFileInput" accept="application/json,.json" hidden>
+        </div>
+      </div>
+      <div class="admin-section"><h4>آخر المحادثات</h4>${recentChats || '<div class="library-empty">ما فيه محادثات بعد</div>'}</div>`;
+    els.adminContent.querySelectorAll("[data-admin-chat]").forEach(el => el.addEventListener("click", () => { closeAdmin(); openChat(el.dataset.adminChat); }));
+    els.adminContent.querySelectorAll("[data-follow]").forEach(b => b.addEventListener("click", () => { const l = getLeads().find(x => x.key === b.dataset.follow); if (l) followUpWhatsApp(l); }));
+    const weeklyBtn = els.adminContent.querySelector("[data-weekly-report]");
+    if (weeklyBtn) weeklyBtn.addEventListener("click", sendWeeklyReport);
+    const exportBtn = els.adminContent.querySelector("[data-export-backup]");
+    if (exportBtn) exportBtn.addEventListener("click", exportBackup);
+    const importBtn = els.adminContent.querySelector("[data-import-backup]");
+    const fileInput = els.adminContent.querySelector("#backupFileInput");
+    if (importBtn && fileInput) {
+      importBtn.addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", () => { importBackupFile(fileInput.files && fileInput.files[0]); fileInput.value = ""; });
+    }
+  }
+
   /* ---------- Messages UI ---------- */
   function scrollBottom(smooth = true) {
     els.messages.scrollTo({ top: els.messages.scrollHeight + 400, behavior: smooth ? "smooth" : "auto" });
@@ -498,7 +756,9 @@
       <button type="button" class="msg-action" data-copy>نسخ الرد</button>
       <button type="button" class="msg-action" data-whatsapp>أرسل للعميل</button>
       <button type="button" class="msg-action" data-speak>استمع للرد</button>
-      <button type="button" class="msg-action" data-download>تحميل ملف</button>`;
+      <button type="button" class="msg-action" data-download>تحميل ملف</button>
+      <button type="button" class="msg-action" data-pdf>PDF</button>
+      <button type="button" class="msg-action" data-approve>رابط الموافقة</button>`;
     actions.querySelector("[data-copy]").addEventListener("click", async () => {
       await copyText(rawText);
       toast("تم نسخ الرد");
@@ -513,6 +773,11 @@
       downloadText(rawText, `creative-media-${staff ? staff.id : "reply"}-${date}.md`);
       toast("تم تحميل الرد");
     });
+    actions.querySelector("[data-pdf]").addEventListener("click", () => exportPDF(rawText, staff));
+    actions.querySelector("[data-approve]").addEventListener("click", () => {
+      const url = buildApprovalLink(rawText, staff);
+      copyText(url).then(() => toast("تم نسخ رابط الموافقة، أرسله للعميل")).catch(() => window.open(url, "_blank"));
+    });
   }
 
   function finalizeAssistantMessage(el, rawText, staff) {
@@ -521,6 +786,8 @@
     bubble.innerHTML = `<div class="md">${renderMarkdown(rawText)}</div>`;
     enhanceMarkdown(bubble, rawText);
     wireAssistantActions(el.querySelector(".msg-actions"), rawText, staff);
+    wireRating(el, staff);
+    addUpsellSuggestion(el, rawText);
     autoSaveLibrary(rawText, staff);
     scrollBottom();
   }
@@ -532,6 +799,7 @@
     const el = document.createElement("div");
     el.className = "msg assistant";
     el.dataset.staff = staff.id;
+    if (msg.id) el.dataset.msgId = msg.id;
     el.innerHTML = `
       ${avatarHTML(staff, "assistant-avatar")}
       <div class="msg-col">
@@ -541,6 +809,8 @@
       </div>`;
     enhanceMarkdown(el.querySelector(".bubble"), msg.text);
     wireAssistantActions(el.querySelector(".msg-actions"), msg.text, staff);
+    wireRating(el, staff);
+    addUpsellSuggestion(el, msg.text);
     inner.appendChild(el);
   }
 
@@ -549,7 +819,8 @@
     hideWelcome();
     const inner = getMessagesInner();
     inner.innerHTML = "";
-    state.messages.forEach(m => {
+    state.messages.forEach((m, i) => {
+      if (!m.id) m.id = (m.role === "user" ? "u-" : "a-") + (m.at || Date.now()) + "-" + i;
       if (m.role === "user") {
         const el = document.createElement("div");
         el.className = "msg user";
@@ -601,6 +872,8 @@
     }
 
     let res;
+    const ctrl = new AbortController();
+    const connTimer = setTimeout(() => { try { ctrl.abort(); } catch {} }, 30000);
     try {
       res = await fetch(`${API_BASE}/chat-messages`, {
         method: "POST",
@@ -608,9 +881,13 @@
           "Authorization": `Bearer ${key}`,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
+        signal: ctrl.signal
       });
+      clearTimeout(connTimer);
     } catch (e) {
+      clearTimeout(connTimer);
+      if (e && (e.name === "AbortError" || /abort/i.test(String(e.message || "")))) throw new Error("الاتصال بطيء أو انقطع. تحقق من الشبكة ثم أعد المحاولة.");
       throw new Error("تعذر الاتصال بخدمة Dify. تحقق من الشبكة ثم أعد المحاولة.");
     }
     if (!res.ok) {
@@ -759,6 +1036,20 @@
   async function sendMessage(text) {
     text = (text || "").trim();
     if (!text || state.busy) return;
+    if (isPosterRequest(text)) { await sendPosterInChat(text); return; }
+    if (!navigator.onLine) {
+      hideWelcome(); addUserMessage(text, []); els.input.value = ""; autoResize();
+      queueMessage(text);
+      const staff = state.activeDirect ? byId[state.activeDirect] : byId.intake;
+      const el = createAssistantMessage(staff);
+      const bubble = el.querySelector(".bubble");
+      bubble.innerHTML = `<div class="md"><p><strong>أنت حالياً بدون إنترنت.</strong></p><p>سجّلت رسالتك في قائمة الانتظار، وترسل تلقائياً أول ما يرجع الاتصال.</p></div>`;
+      el.querySelector(".msg-actions").style.display = "none";
+      scrollBottom();
+      updateNetBar();
+      toast("بدون إنترنت: حفظت رسالتك وترسل تلقائياً");
+      return;
+    }
     const key = getKey();
     if (!key) {
       openSettings();
@@ -793,14 +1084,18 @@
     renderStaff();
 
     const bubbleEl = createAssistantMessage(directStaff || byId.intake);
+    const msgId = "a-" + Date.now();
+    bubbleEl.dataset.msgId = msgId;
     scrollBottom();
 
     try {
       const result = await streamChat({ query, files, bubbleEl, directStaff });
-      state.messages.push({ role: "user", text: displayText });
-      state.messages.push({ role: "assistant", text: result.text, staff: result.staff });
+      state.messages.push({ id: "u-" + Date.now(), role: "user", text: displayText, at: Date.now() });
+      state.messages.push({ id: msgId, role: "assistant", text: result.text, staff: result.staff, rating: 0, at: Date.now() });
       if (state.messages.length > 60) state.messages = state.messages.slice(-60);
       saveJSON(MSG_STORE, state.messages);
+      persistCurrentChat();
+      touchLead();
       setStatus("review", true);
       notifyDone(byId[result.staff] || directStaff || byId.intake);
       if (wasVoice) speakText(result.text);
@@ -897,6 +1192,455 @@
     if (isIOS() && !isStandalone()) showInstallUI();
   }
 
+  /* ---------- Approval links, upsell, leads, reports, backup, posters, quick requests ---------- */
+  function buildApprovalLink(rawText, staff) {
+    const p = getClientProfile();
+    const payload = { t: String(rawText || "").slice(0, 3500), s: staff ? staff.name : "فريق Creative Media", c: p.name || "العميل", ph: p.phone || "" };
+    let encoded = "";
+    try { encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload)))); } catch { encoded = ""; }
+    const base = location.href.split("#")[0].split("?")[0].replace(/index\.html$/, "");
+    return base + "approve.html#d=" + encoded;
+  }
+
+  const PACKAGES = [
+    { re: /تطبيق|موبايل|اندرويد|أندرويد|ios|موقع|متجر|نظام|لوحة تحكم|برمج/, name: "باقة الحلول التقنية", desc: "تطبيق أو موقع + لوحة تحكم + تدريب ودعم فني", price: "تبدأ من 250 ألف ريال" },
+    { re: /حملة|إعلان|اعلان|تسويق|مبيعات|ترويج/, name: "باقة الحملة المتكاملة", desc: "خطة إعلانية + تصاميم + محتوى + متابعة نتائج", price: "تبدأ من 120 ألف ريال" },
+    { re: /هوية|شعار|لوقو|بوستر|تصميم|بروفايل/, name: "باقة الهوية البصرية", desc: "شعار + ألوان وخطوط + تطبيقات جاهزة للسوشيال", price: "تبدأ من 80 ألف ريال" },
+    { re: /محتوى|منشور|كتابة|سكربت|مقال|خطة محتوى/, name: "باقة المحتوى الشهري", desc: "خطة محتوى + منشورات وتصاميم جاهزة كل شهر", price: "تبدأ من 60 ألف ريال" },
+    { re: /نشر|سوشيال|انستقرام|فيسبوك|تيك|منصات|إدارة صفحة/, name: "باقة إدارة المنصات", desc: "جدول نشر + إدارة الصفحات + تقرير شهري", price: "تبدأ من 70 ألف ريال" }
+  ];
+  function pickPackage(text) { return PACKAGES.find(p => p.re.test(String(text || ""))) || null; }
+  function addUpsellSuggestion(el, replyText) {
+    if (!el || el.querySelector(".upsell-chip")) return;
+    const userMsg = [...state.messages].reverse().find(m => m.role === "user");
+    const pkg = pickPackage((userMsg ? userMsg.text : "") + " " + replyText);
+    if (!pkg) return;
+    const div = document.createElement("div");
+    div.className = "upsell-chip";
+    div.innerHTML = `<b>اقتراح ترقية:</b> ${escapeHtml(pkg.name)} — ${escapeHtml(pkg.desc)} <span>${escapeHtml(pkg.price)}</span> <button type="button">أرسل للعميل</button>`;
+    div.querySelector("button").addEventListener("click", () => {
+      const p = getClientProfile();
+      sendWhatsApp(`مرحباً ${p.name || "عميلنا العزيز"}\nمن فريق Creative Media، بناءً على طلبكم نقترح ${pkg.name}: ${pkg.desc} (${pkg.price}).\nنرسل لكم التفاصيل والباقة المناسبة؟`);
+    });
+    const col = el.querySelector(".msg-col");
+    const actions = el.querySelector(".msg-actions");
+    if (col) col.insertBefore(div, actions || null);
+  }
+
+  function getLeads() { return readJSON(LEADS_STORE, []) || []; }
+  function saveLeads(l) { saveJSON(LEADS_STORE, l.slice(0, 200)); }
+  function touchLead() {
+    const p = getClientProfile();
+    if (!p.name && !p.phone) return;
+    const key = (p.phone || p.name || "").trim();
+    if (!key) return;
+    const leads = getLeads();
+    let lead = leads.find(x => x.key === key);
+    if (!lead) { lead = { key, name: p.name || "عميل", phone: p.phone || "", createdAt: Date.now() }; leads.unshift(lead); }
+    lead.name = p.name || lead.name; lead.phone = p.phone || lead.phone;
+    lead.lastAt = Date.now(); lead.followedUp = false;
+    saveLeads(leads);
+  }
+  function staleLeads() {
+    const cutoff = Date.now() - 3 * 86400000;
+    return getLeads().filter(l => !l.followedUp && l.lastAt && l.lastAt <= cutoff);
+  }
+  function checkFollowUps() {
+    const stale = staleLeads();
+    if (!stale.length) return;
+    const today = new Date().toISOString().slice(0, 10);
+    if (localStorage.getItem("cm_team_followup_day") === today) return;
+    localStorage.setItem("cm_team_followup_day", today);
+    showLocalNotification("متابعة عملاء", "عندك " + stale.length + " عميل ما ردوا خلال 3 أيام، افتح لوحة الإدارة للمتابعة");
+  }
+  function markFollowed(key) {
+    const leads = getLeads();
+    const lead = leads.find(x => x.key === key);
+    if (lead) { lead.followedUp = true; lead.followedAt = Date.now(); saveLeads(leads); }
+    renderAdmin();
+    toast("تم تسجيل المتابعة");
+  }
+  function followUpWhatsApp(lead) {
+    const url = "https://wa.me/" + String(lead.phone || "").replace(/[^0-9]/g, "") + "?text=" + encodeURIComponent(`مرحباً ${lead.name || ""}\nنحن من فريق Creative Media، حبيت أتابع معكم بخصوص طلبكم السابق. هل تحب نكمل الترتيبات أو نرسل لكم العرض من جديد؟`);
+    window.open(url, "_blank", "noopener");
+    markFollowed(lead.key);
+  }
+
+  function weekStats() {
+    const now = Date.now(), from = now - 7 * 86400000;
+    const chats = loadChats().filter(c => (c.updatedAt || c.createdAt || 0) >= from);
+    let requests = 0, replies = 0, sumDiff = 0, diffCount = 0;
+    const services = {};
+    chats.forEach(c => {
+      const msgs = c.messages || [];
+      let lastUserAt = 0;
+      msgs.forEach(m => {
+        if ((m.at || 0) > 0 && m.at < from) return;
+        if (m.role === "user") { requests++; lastUserAt = m.at || lastUserAt; if (pickPackage(m.text)) services[pickPackage(m.text).name] = (services[pickPackage(m.text).name] || 0) + 1; }
+        else { replies++; if (lastUserAt && m.at && m.at >= lastUserAt) { sumDiff += m.at - lastUserAt; diffCount++; lastUserAt = 0; } }
+      });
+    });
+    const ratings = getRatings().filter(r => (r.at || 0) >= from);
+    const avgRating = ratings.length ? (ratings.reduce((a, r) => a + r.rating, 0) / ratings.length).toFixed(1) : "—";
+    const avgReplyMin = diffCount ? Math.max(0.1, (sumDiff / diffCount / 60000)).toFixed(1) : "—";
+    const tasks = getTasks(); const done = tasks.filter(t => t.done && (t.createdAt || 0) >= from).length; const open = tasks.filter(t => !t.done).length;
+    return { chats: chats.length, requests, replies, services, avgRating, avgReplyMin, done, open, stale: staleLeads().length };
+  }
+  function weeklyReportText() {
+    const s = weekStats();
+    const topServices = Object.entries(s.services).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const lines = [
+      "📊 تقرير فريق Creative Media الأسبوعي",
+      "الفترة: آخر 7 أيام",
+      "• المحادثات: " + s.chats,
+      "• الطلبات الجديدة: " + s.requests,
+      "• ردود الفريق: " + s.replies,
+      "• متوسط وقت الرد: " + (s.avgReplyMin === "—" ? "غير متوفر بعد" : s.avgReplyMin + " دقيقة"),
+      "• متوسط تقييم العملاء: " + s.avgRating + (s.avgRating === "—" ? "" : " من 5"),
+      "• الخدمات الأكثر طلباً: " + (topServices.length ? topServices.map(x => x[0] + " (" + x[1] + ")").join("، ") : "لا يوجد بعد"),
+      "• مهام منجزة: " + s.done + " | مهام مفتوحة: " + s.open,
+      "• عملاء يحتاجون متابعة (3 أيام): " + s.stale
+    ];
+    return lines.join("\n");
+  }
+  function sendWeeklyReport() {
+    const text = weeklyReportText();
+    localStorage.setItem(REPORT_STORE, String(Date.now()));
+    window.open("https://wa.me/967773201030?text=" + encodeURIComponent(text), "_blank", "noopener");
+    toast("فتحت واتساب بالتقرير الأسبوعي");
+  }
+  function checkWeeklyReport() {
+    const last = Number(localStorage.getItem(REPORT_STORE) || 0);
+    if (!last) { localStorage.setItem(REPORT_STORE, String(Date.now())); return; }
+    if (Date.now() - last >= 7 * 86400000) {
+      const today = new Date().toISOString().slice(0, 10);
+      if (localStorage.getItem("cm_team_report_day") !== today) {
+        localStorage.setItem("cm_team_report_day", today);
+        showLocalNotification("التقرير الأسبوعي جاهز", "افتح لوحة الإدارة واضغط إرسال التقرير الأسبوعي على واتساب");
+      }
+    }
+  }
+
+  const BACKUP_KEYS = [KEY_STORE, CONV_STORE, MSG_STORE, USER_STORE, LIB_STORE, STATUS_STORE, CLIENT_STORE, CHATS_STORE, RATINGS_STORE, TASKS_STORE, LEADS_STORE, REPORT_STORE, "cm_team_active_chat", "cm_team_upsells"];
+  function exportBackup() {
+    const data = { app: "creative-media-team", version: 1, exportedAt: new Date().toISOString(), data: {} };
+    BACKUP_KEYS.forEach(k => { const v = localStorage.getItem(k); if (v !== null) data.data[k] = v; });
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" });
+    downloadBlob(blob, "creative-media-team-backup-" + new Date().toISOString().slice(0, 10) + ".json");
+    toast("تم تصدير نسخة احتياطية بكل بياناتك");
+  }
+  function importBackupFile(file) {
+    if (!file) return;
+    file.text().then(raw => {
+      const parsed = JSON.parse(raw);
+      if (!parsed || parsed.app !== "creative-media-team" || !parsed.data) throw new Error("ملف نسخة غير صالح");
+      Object.keys(parsed.data).forEach(k => { if (BACKUP_KEYS.includes(k) || k.startsWith("cm_team_")) localStorage.setItem(k, parsed.data[k]); });
+      toast("تمت الاستعادة، جاري إعادة التحميل…");
+      setTimeout(() => location.reload(), 700);
+    }).catch(() => toast("تعذر قراءة الملف، اختر ملف النسخة الاحتياطية الصحيح"));
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  const POSTER_SCHEMES = {
+    navy: { a: "#0b1c33", b: "#1b3a66", accent: "#d6a84a", text: "#ffffff", sub: "#e8dfcc" },
+    dark: { a: "#0a0a0f", b: "#1b1b29", accent: "#e0b651", text: "#f8f2e4", sub: "#c9bfa8" },
+    green: { a: "#0d2b22", b: "#1d5541", accent: "#e0b651", text: "#ffffff", sub: "#d6eadf" },
+    light: { a: "#f7f2e8", b: "#efe6d3", accent: "#b98a2e", text: "#12243b", sub: "#4f5965" },
+    red: { a: "#3a0d12", b: "#6f1a23", accent: "#f0c05a", text: "#ffffff", sub: "#f3d9d0" }
+  };
+  function wrapAr(text, max) {
+    const words = String(text || "").trim().split(/\s+/).filter(Boolean);
+    const lines = []; let cur = "";
+    words.forEach(w => {
+      if (!cur) { cur = w; return; }
+      if ((cur + " " + w).length <= max) cur += " " + w;
+      else { lines.push(cur); cur = w; }
+    });
+    if (cur) lines.push(cur);
+    return lines.slice(0, 4);
+  }
+  function posterSvg(title, sub, phone, schemeName) {
+    const s = POSTER_SCHEMES[schemeName] || POSTER_SCHEMES.navy;
+    const titleLines = wrapAr(title || "Creative Media", 15);
+    const subLines = wrapAr(sub || "", 30);
+    const titleSize = titleLines.length > 2 ? 68 : 84;
+    const startY = 470 - (titleLines.length - 1) * 34;
+    const titleSvg = titleLines.map((l, i) => `<text x="540" y="${startY + i * (titleSize + 14)}" text-anchor="middle" font-family="'Noto Kufi Arabic','Tajawal',Tahoma,sans-serif" font-size="${titleSize}" font-weight="800" fill="${s.text}" direction="rtl">${escapeHtml(l)}</text>`).join("");
+    const subSvg = subLines.map((l, i) => `<text x="540" y="${760 + i * 42}" text-anchor="middle" font-family="'Tajawal','Segoe UI',Tahoma,sans-serif" font-size="32" font-weight="500" fill="${s.sub}" direction="rtl">${escapeHtml(l)}</text>`).join("");
+    const ph = String(phone || "773201030").trim();
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
+      <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${s.a}"/><stop offset="1" stop-color="${s.b}"/></linearGradient>
+        <radialGradient id="glow" cx="50%" cy="28%" r="55%"><stop offset="0" stop-color="${s.accent}" stop-opacity=".26"/><stop offset="1" stop-color="${s.accent}" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect width="1080" height="1080" fill="url(#bg)"/>
+      <rect width="1080" height="1080" fill="url(#glow)"/>
+      <circle cx="540" cy="250" r="190" fill="none" stroke="${s.accent}" stroke-width="2" opacity=".55"/>
+      <circle cx="540" cy="250" r="230" fill="none" stroke="${s.accent}" stroke-width="1" opacity=".28"/>
+      <path d="M540 60 L560 120 L620 100 L580 148 L635 180 L572 176 L560 238 L540 184 L500 222 L516 164 L460 150 L514 128 L504 68 Z" fill="${s.accent}" opacity=".9"/>
+      <text x="540" y="300" text-anchor="middle" font-family="'Segoe UI',Tahoma,sans-serif" font-size="30" font-weight="700" letter-spacing="6" fill="${s.accent}">CREATIVE MEDIA</text>
+      <text x="540" y="342" text-anchor="middle" font-family="'Tajawal',Tahoma,sans-serif" font-size="22" fill="${s.sub}" direction="rtl">تصميم · إعلام · حلول إبداعية</text>
+      ${titleSvg}
+      ${subSvg}
+      <rect x="380" y="920" width="320" height="66" rx="33" fill="${s.accent}"/>
+      <text x="540" y="963" text-anchor="middle" font-family="'Tajawal',Tahoma,sans-serif" font-size="30" font-weight="700" fill="${s.a}" direction="ltr">${escapeHtml(ph.startsWith("0") ? ph : ph)}</text>
+      <text x="540" y="1035" text-anchor="middle" font-family="'Tajawal',Tahoma,sans-serif" font-size="23" fill="${s.sub}" direction="rtl">للطلب والاستفسار عبر واتساب</text>
+    </svg>`;
+  }
+  function setPosterPreview() {
+    if (!els.posterPreview) return;
+    const svg = posterSvg(els.posterTitle.value, els.posterSub.value, els.posterPhone.value, els.posterScheme.value);
+    state.posterSvg = svg;
+    els.posterPreview.innerHTML = svg;
+  }
+  function openImage(promptTitle) {
+    if (promptTitle) { els.posterTitle.value = String(promptTitle).replace(/^(ولّد|صمم|اعمل|سوي|جهز)\s+(لي\s+)?(صورة|بوستر|تصميم|بوست)\s*/i, "").slice(0, 90); }
+    if (!els.posterTitle.value) els.posterTitle.value = getClientProfile().name ? "عرض خاص من " + getClientProfile().name : "Creative Media";
+    if (!els.posterPhone.value) els.posterPhone.value = "773201030";
+    setPosterPreview();
+    els.imageModal.classList.remove("hidden");
+  }
+  function closeImage() { els.imageModal.classList.add("hidden"); }
+  function downloadPosterSvg() {
+    downloadBlob(new Blob([state.posterSvg || ""], { type: "image/svg+xml;charset=utf-8" }), "creative-poster-" + Date.now() + ".svg");
+    toast("تم تحميل البوستر SVG");
+  }
+  function downloadPosterPng() {
+    const svg = state.posterSvg || "";
+    if (!svg) return;
+    const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas"); c.width = 1080; c.height = 1080;
+      const ctx = c.getContext("2d"); ctx.drawImage(img, 0, 0, 1080, 1080);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => { if (b) { downloadBlob(b, "creative-poster-" + Date.now() + ".png"); toast("تم تحميل البوستر PNG"); } else toast("تعذر إنشاء الصورة"); }, "image/png");
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); toast("تعذر تحويل الصورة، حمّلها SVG"); };
+    img.src = url;
+  }
+  function isPosterRequest(text) { return /^(ولّد|صمم|اعمل|سوي|جهز)\s+(لي\s+)?(صورة|بوستر|تصميم|بوست)/i.test(String(text || "").trim()); }
+  async function sendPosterInChat(text) {
+    if (state.busy) return;
+    state.busy = true; els.sendBtn.disabled = true;
+    try {
+      hideWelcome(); addUserMessage(text, []); els.input.value = ""; autoResize();
+      const staff = byId.design;
+      state.typingStaff = staff.id; renderStaff();
+      const bubbleEl = createAssistantMessage(staff);
+      const msgId = "a-" + Date.now(); bubbleEl.dataset.msgId = msgId;
+      const title = text.replace(/^(ولّد|صمم|اعمل|سوي|جهز)\s+(لي\s+)?(صورة|بوستر|تصميم|بوست)\s*/i, "").trim() || "Creative Media";
+      const p = getClientProfile();
+      const svg = posterSvg(title, p.name || "", p.phone || "773201030", "navy");
+      state.posterSvg = svg;
+      const bubble = bubbleEl.querySelector(".bubble");
+      delete bubble.dataset.hasContent;
+      bubble.innerHTML = `<div class="md"><p>جاهز! صممت لك بوستر <b>${escapeHtml(title)}</b> بهوية Creative Media، تقدر تنزّله PNG جاهز للنشر أو تعدّله من «ولّد صورة».</p></div><div class="poster-inline">${svg}</div><div class="poster-inline-actions"><button type="button" class="primary-btn" data-chat-png>تحميل PNG</button><button type="button" class="ghost-btn" data-chat-svg>تحميل SVG</button><button type="button" class="ghost-btn" data-chat-edit>تعديل التصميم</button></div>`;
+      bubble.querySelector("[data-chat-png]").addEventListener("click", () => { state.posterSvg = svg; downloadPosterPng(); });
+      bubble.querySelector("[data-chat-svg]").addEventListener("click", () => { state.posterSvg = svg; downloadPosterSvg(); });
+      bubble.querySelector("[data-chat-edit]").addEventListener("click", () => openImage(title));
+      finalizeAssistantMessage(bubbleEl, "بوستر جاهز: " + title + "\nصممه ياسر المقطري — Creative Media", staff);
+      wireAssistantActions(bubbleEl.querySelector(".msg-actions"), "بوستر جاهز: " + title, staff);
+      wireRating(bubbleEl, staff);
+      state.messages.push({ id: "u-" + Date.now(), role: "user", text, at: Date.now() });
+      state.messages.push({ id: msgId, role: "assistant", text: "بوستر جاهز: " + title, staff: staff.id, rating: 0, at: Date.now() });
+      saveJSON(MSG_STORE, state.messages); persistCurrentChat();
+      autoSaveLibrary("بوستر جاهز: " + title + " (PNG/SVG من نافذة ولّد صورة)", staff);
+      setStatus("review", true);
+    } finally { state.busy = false; state.typingStaff = null; els.sendBtn.disabled = false; renderStaff(); els.input.focus(); }
+  }
+
+  function openQuick() {
+    const p = getClientProfile();
+    els.quickName.value = p.name || ""; els.quickPhone.value = p.phone || "";
+    els.quickDetails.value = ""; els.quickModal.classList.remove("hidden"); els.quickName.focus();
+  }
+  function closeQuick() { els.quickModal.classList.add("hidden"); }
+  function saveQuick() {
+    const name = els.quickName.value.trim(), phone = els.quickPhone.value.trim(), service = els.quickService.value, details = els.quickDetails.value.trim();
+    if (!name) { toast("اكتب اسم العميل أولاً"); return; }
+    const p = getClientProfile();
+    p.name = name; if (phone) p.phone = phone; if (details) p.notes = details;
+    localStorage.setItem(CLIENT_STORE, JSON.stringify(p));
+    touchLead();
+    const tasks = getTasks();
+    const d = new Date(Date.now() + 3 * 86400000); const pad = n => String(n).padStart(2, "0");
+    const date = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    tasks.push({ id: "t-" + Date.now(), title: "متابعة عرض: " + name + " (" + service + ")", date, time: "10:00", note: details, done: false, notified: false, createdAt: Date.now() });
+    saveTasks(tasks); renderTasks();
+    closeQuick();
+    const msg = `طلب سريع جديد\nالعميل: ${name}\nواتساب: ${phone || "غير مذكور"}\nالخدمة: ${service}\nالتفاصيل: ${details || "يرجى تجهيز العرض المناسب"}`;
+    if (!getKey()) { els.input.value = msg; autoResize(); openSettings(); toast("أضف مفتاح Dify لإرسال الطلب، والبيانات انحفظت"); return; }
+    sendMessage(msg);
+  }
+
+  function widgetSnippet() {
+    const base = location.href.split("#")[0].split("?")[0].replace(/index\.html$/, "");
+    return `<script src="${base}widget.js" data-team-url="${base}" async></script>`;
+  }
+  function openWidget() {
+    const base = location.href.split("#")[0].split("?")[0].replace(/index\.html$/, "");
+    const code = widgetSnippet();
+    els.widgetCode.value = code;
+    els.widgetModal.classList.remove("hidden");
+  }
+  function closeWidget() { els.widgetModal.classList.add("hidden"); }
+
+  const INVOICE_STORE = "cm_team_invoices";
+  const MESSAGE_TEMPLATES = [
+    { id: "welcome", name: "ترحيب بعميل جديد", text: "مرحباً {name} 👋\nنحن من فريق Creative Media للتصميم والإعلام والحلول الذكية.\nسعداء بتواصلكم معنا، جاهزين نسمع فكرتكم ونجهز لكم العرض المناسب." },
+    { id: "quote", name: "عرض سعر", text: "مرحباً {name}،\nشكراً لثقتكم بـ Creative Media.\nنرفق لكم عرض السعر للخدمة المطلوبة، ويشمل:\n• \n• \nالمدة: \nالسعر: تبدأ من ... ريال\nالعرض ساري لمدة 7 أيام. جاهزين لأي استفسار." },
+    { id: "follow", name: "متابعة عميل", text: "مرحباً {name}،\nحبيت أتابع معكم بخصوص طلبكم السابق. هل تحب نكمل الترتيبات أو نرسل لكم العرض من جديد؟\nنحن جاهزين لخدمتكم." },
+    { id: "delay", name: "اعتذار عن تأخير", text: "مرحباً {name}،\nنعتذر عن التأخير في تسليم طلبكم، ونشكر تفهمكم. العمل حالياً في المرحلة الأخيرة وسيصلكم خلال أقرب وقت ممكن.\nشكراً لصبركم." }
+  ];
+  function templateText(t) {
+    const p = getClientProfile();
+    return t.text.replace(/\{name\}/g, p.name || "عميلنا العزيز");
+  }
+  function openTemplates() {
+    els.templatesList.innerHTML = MESSAGE_TEMPLATES.map(t => `<div class="library-item" data-tpl="${t.id}">
+      <div class="library-item-head"><span class="library-item-title">${escapeHtml(t.name)}</span></div>
+      <div class="library-item-text">${escapeHtml(templateText(t)).slice(0, 260)}</div>
+      <div class="library-item-actions">
+        <button type="button" data-tpl-insert>إدراج في المحادثة</button>
+        <button type="button" data-tpl-wa>إرسال واتساب</button>
+        <button type="button" data-tpl-copy>نسخ</button>
+      </div>
+    </div>`).join("");
+    els.templatesList.querySelectorAll("[data-tpl]").forEach(card => {
+      const t = MESSAGE_TEMPLATES.find(x => x.id === card.dataset.tpl);
+      if (!t) return;
+      card.querySelector("[data-tpl-insert]").addEventListener("click", () => { els.input.value = templateText(t); closeTemplates(); autoResize(); els.input.focus(); });
+      card.querySelector("[data-tpl-wa]").addEventListener("click", () => { sendWhatsApp(templateText(t)); toast("فتحت واتساب بالرسالة جاهزة"); });
+      card.querySelector("[data-tpl-copy]").addEventListener("click", async () => { await copyText(templateText(t)); toast("تم نسخ الرسالة"); });
+    });
+    els.templatesModal.classList.remove("hidden");
+  }
+  function closeTemplates() { els.templatesModal.classList.add("hidden"); }
+
+  function openDocs() {
+    const p = getClientProfile();
+    els.docClient.value = p.name || "";
+    els.docAmount.value = p.deal || "";
+    els.docDetails.value = "";
+    els.docsModal.classList.remove("hidden");
+    els.docClient.focus();
+  }
+  function closeDocs() { els.docsModal.classList.add("hidden"); }
+  function printDoc() {
+    const type = els.docType.value;
+    const client = els.docClient.value.trim() || "العميل";
+    const amount = Number(els.docAmount.value || 0);
+    const details = els.docDetails.value.trim();
+    if (!details) { toast("اكتب تفاصيل البنود أولاً"); return; }
+    const now = new Date();
+    const num = "CM-" + now.getFullYear() + String(now.getMonth() + 1).padStart(2, "0") + String(now.getDate()).padStart(2, "0") + "-" + String(now.getHours()).padStart(2, "0") + String(now.getMinutes()).padStart(2, "0");
+    const title = type === "invoice" ? "فاتورة" : "عقد / اتفاقية";
+    const rows = details.split(/\n/).filter(x => x.trim()).map((l, i) => type === "invoice" ? `<tr><td>${i + 1}</td><td>${escapeHtml(l)}</td></tr>` : `<li>${escapeHtml(l)}</li>`).join("");
+    const body = type === "invoice"
+      ? `<table><thead><tr><th>#</th><th>البند</th></tr></thead><tbody>${rows}</tbody></table><div class="total">الإجمالي: ${amount ? amount.toLocaleString("ar-YE") + " ريال" : "حسب الاتفاق"}</div>`
+      : `<ol>${rows}</ol><div class="total">قيمة الاتفاق: ${amount ? amount.toLocaleString("ar-YE") + " ريال" : "حسب الاتفاق"}</div>`;
+    const w = window.open("", "_blank");
+    if (!w) { toast("اسمح بالنوافذ المنبثقة للطباعة"); return; }
+    w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${title} - ${escapeHtml(client)}</title><style>
+      @page{size:A4;margin:18mm}body{font-family:'Tajawal','Segoe UI',Tahoma,sans-serif;color:#162335;line-height:1.9}
+      header{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #b98a2e;padding-bottom:12px;margin-bottom:18px}
+      header b{color:#12243b;font-size:20px}header span{color:#68717f;font-size:12px}
+      h1{color:#12243b;font-size:24px;margin:0 0 12px}.meta{display:flex;justify-content:space-between;background:#fbf7ec;border:1px solid #eadfc8;border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:13px}
+      table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #e8e1d5;padding:9px 10px;text-align:right}th{background:#f8f2e4}
+      ol{padding-inline-start:20px}li{margin-bottom:8px}.total{margin-top:16px;font-size:16px;font-weight:700;color:#12243b;background:#f8f2e4;border-radius:12px;padding:12px 14px}
+      footer{margin-top:34px;border-top:1px solid #e8e1d5;padding-top:12px;font-size:11.5px;color:#68717f;text-align:center}
+      .sign{display:flex;justify-content:space-between;margin-top:46px;font-size:13px}.sign div{width:44%;border-top:1px solid #12243b;padding-top:8px;text-align:center}
+    </style></head><body><header><b>Creative Media | كريتيف ميديا</b><span>تصميم · إعلام · حلول إبداعية</span></header>
+      <h1>${title}</h1>
+      <div class="meta"><span>رقم: ${num}</span><span>التاريخ: ${now.toLocaleDateString("ar-YE")}</span><span>العميل: ${escapeHtml(client)}</span></div>
+      ${body}
+      ${type === "contract" ? '<div class="sign"><div>توقيع العميل</div><div>عن Creative Media</div></div>' : ''}
+      <footer>Creative Media · صنعاء شارع هايل · واتساب 773201030</footer></body></html>`);
+    w.document.close(); w.focus();
+    setTimeout(() => { try { w.print(); } catch {} }, 400);
+    const invoices = readJSON(INVOICE_STORE, []) || [];
+    invoices.unshift({ id: num, type, client, amount, details, at: Date.now() });
+    saveJSON(INVOICE_STORE, invoices.slice(0, 200));
+    closeDocs();
+    toast("جاهز للطباعة أو الحفظ PDF");
+  }
+  function profitSection() {
+    const invoices = readJSON(INVOICE_STORE, []) || [];
+    const p = getClientProfile();
+    const byClient = {};
+    invoices.forEach(inv => { const k = inv.client || "بدون عميل"; if (!byClient[k]) byClient[k] = { invoiced: 0, paid: 0, deal: 0, n: 0 }; byClient[k].invoiced += Number(inv.amount || 0); byClient[k].n++; });
+    if (p.name) { if (!byClient[p.name]) byClient[p.name] = { invoiced: 0, paid: 0, deal: 0, n: 0 }; byClient[p.name].deal = Number(p.deal || 0); byClient[p.name].paid = Number(p.paid || 0); }
+    const rows = Object.entries(byClient).map(([name, v]) => {
+      const total = v.deal || v.invoiced;
+      const remaining = Math.max(0, total - v.paid);
+      return { name, total, paid: v.paid, remaining, n: v.n };
+    }).filter(x => x.total || x.paid || x.n);
+    const totals = rows.reduce((a, r) => ({ total: a.total + r.total, paid: a.paid + r.paid, remaining: a.remaining + r.remaining }), { total: 0, paid: 0, remaining: 0 });
+    if (!rows.length) return '<div class="library-empty">ما فيه فواتير أو اتفاقيات بعد. أنشئ فاتورة أو سجّل قيمة الاتفاق في ملف العميل.</div>';
+    return `<table class="admin-table"><thead><tr><th>العميل</th><th>الاتفاق/الفواتير</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>${rows.map(r => `<tr><td>${escapeHtml(r.name)}</td><td>${r.total.toLocaleString("ar-YE")}</td><td>${r.paid.toLocaleString("ar-YE")}</td><td>${r.remaining.toLocaleString("ar-YE")}</td></tr>`).join("")}<tr><td><b>الإجمالي</b></td><td><b>${totals.total.toLocaleString("ar-YE")}</b></td><td><b>${totals.paid.toLocaleString("ar-YE")}</b></td><td><b>${totals.remaining.toLocaleString("ar-YE")}</b></td></tr></tbody></table>`;
+  }
+
+  const QUEUE_STORE = "cm_team_queue";
+  function getQueue() { return readJSON(QUEUE_STORE, []) || []; }
+  function saveQueue(q) { saveJSON(QUEUE_STORE, q.slice(0, 50)); }
+  function queueMessage(text) {
+    const q = getQueue(); q.push({ text, at: Date.now() }); saveQueue(q);
+  }
+  function updateNetBar() {
+    if (!els.netBar) return;
+    const q = getQueue();
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    const slow = conn && /(^|-)2g$/.test(conn.effectiveType || "");
+    if (!navigator.onLine) {
+      els.netBar.className = "net-bar offline";
+      els.netBar.textContent = "أنت بدون إنترنت — التطبيق شغال من الكاش" + (q.length ? "، وعندك " + q.length + " رسالة بانتظار الإرسال." : "، وأي رسالة تكتبها تنحفظ وترسل أول ما يرجع الاتصال.");
+      return;
+    }
+    if (q.length) {
+      els.netBar.className = "net-bar";
+      els.netBar.textContent = "عندك " + q.length + " رسالة بانتظار الإرسال — اضغط هنا أو انتظر قليلاً…";
+      return;
+    }
+    if (slow) {
+      els.netBar.className = "net-bar";
+      els.netBar.textContent = "الاتصال بطيء حالياً — الردود قد تتأخر شوي، لا تقفل الصفحة.";
+      return;
+    }
+    els.netBar.className = "net-bar hidden";
+    els.netBar.textContent = "";
+  }
+  let flushingQueue = false;
+  async function flushQueue() {
+    if (flushingQueue || !navigator.onLine || state.busy) return;
+    const q = getQueue();
+    if (!q.length) { updateNetBar(); return; }
+    if (!getKey()) { updateNetBar(); toast("عندك رسائل بانتظار الإرسال، أضف مفتاح Dify"); openSettings(); return; }
+    flushingQueue = true;
+    try {
+      while (navigator.onLine) {
+        const current = getQueue();
+        if (!current.length) break;
+        const item = current.shift();
+        saveQueue(current);
+        updateNetBar();
+        await sendMessage(item.text);
+        if (!getKey()) break;
+      }
+    } finally {
+      flushingQueue = false;
+      updateNetBar();
+    }
+  }
+
   /* ---------- Event wiring ---------- */
   function init() {
     setupPWA();
@@ -915,6 +1659,62 @@
     els.clientSave.addEventListener("click", saveClient);
     els.clientModal.addEventListener("click", (e) => { if (e.target === els.clientModal) closeClient(); });
 
+    // Tools strip and new modals
+    if (els.chatsBtn) els.chatsBtn.addEventListener("click", openChats);
+    if (els.chatsClose) els.chatsClose.addEventListener("click", closeChats);
+    if (els.chatsModal) els.chatsModal.addEventListener("click", (e) => { if (e.target === els.chatsModal) closeChats(); });
+    if (els.chatSearch) els.chatSearch.addEventListener("input", () => renderChatList(els.chatSearch.value));
+    if (els.chatsNew) els.chatsNew.addEventListener("click", () => { closeChats(); startNewChat(); });
+    if (els.calendarBtn) els.calendarBtn.addEventListener("click", openCalendar);
+    if (els.calendarClose) els.calendarClose.addEventListener("click", closeCalendar);
+    if (els.calendarModal) els.calendarModal.addEventListener("click", (e) => { if (e.target === els.calendarModal) closeCalendar(); });
+    if (els.addTaskBtn) els.addTaskBtn.addEventListener("click", addTask);
+    if (els.adminBtn) els.adminBtn.addEventListener("click", openAdmin);
+    if (els.adminClose) els.adminClose.addEventListener("click", closeAdmin);
+    if (els.adminModal) els.adminModal.addEventListener("click", (e) => { if (e.target === els.adminModal) closeAdmin(); });
+    if (els.stripLibraryBtn) els.stripLibraryBtn.addEventListener("click", openLibrary);
+    if (els.stripProfileBtn) els.stripProfileBtn.addEventListener("click", openClient);
+    if (els.quickBtn) els.quickBtn.addEventListener("click", openQuick);
+    if (els.quickClose) els.quickClose.addEventListener("click", closeQuick);
+    if (els.quickSave) els.quickSave.addEventListener("click", saveQuick);
+    if (els.quickModal) els.quickModal.addEventListener("click", (e) => { if (e.target === els.quickModal) closeQuick(); });
+    if (els.imageBtn) els.imageBtn.addEventListener("click", () => openImage(""));
+    if (els.imageClose) els.imageClose.addEventListener("click", closeImage);
+    if (els.imageModal) els.imageModal.addEventListener("click", (e) => { if (e.target === els.imageModal) closeImage(); });
+    if (els.posterGenerate) els.posterGenerate.addEventListener("click", setPosterPreview);
+    if (els.posterDownloadPng) els.posterDownloadPng.addEventListener("click", downloadPosterPng);
+    if (els.posterDownloadSvg) els.posterDownloadSvg.addEventListener("click", downloadPosterSvg);
+    if (els.posterTitle) els.posterTitle.addEventListener("input", setPosterPreview);
+    if (els.posterSub) els.posterSub.addEventListener("input", setPosterPreview);
+    if (els.posterPhone) els.posterPhone.addEventListener("input", setPosterPreview);
+    if (els.posterScheme) els.posterScheme.addEventListener("change", setPosterPreview);
+    if (els.widgetBtn) els.widgetBtn.addEventListener("click", openWidget);
+    if (els.widgetClose) els.widgetClose.addEventListener("click", closeWidget);
+    if (els.widgetModal) els.widgetModal.addEventListener("click", (e) => { if (e.target === els.widgetModal) closeWidget(); });
+    if (els.widgetCopy) els.widgetCopy.addEventListener("click", async () => { await copyText(els.widgetCode.value); toast("تم نسخ كود الودجت"); });
+    if (els.templatesBtn) els.templatesBtn.addEventListener("click", openTemplates);
+    if (els.templatesClose) els.templatesClose.addEventListener("click", closeTemplates);
+    if (els.templatesModal) els.templatesModal.addEventListener("click", (e) => { if (e.target === els.templatesModal) closeTemplates(); });
+    if (els.docsBtn) els.docsBtn.addEventListener("click", openDocs);
+    if (els.docsClose) els.docsClose.addEventListener("click", closeDocs);
+    if (els.docsPrint) els.docsPrint.addEventListener("click", printDoc);
+    if (els.docsModal) els.docsModal.addEventListener("click", (e) => { if (e.target === els.docsModal) closeDocs(); });
+
+    // Widget mode hides sidebar for embed
+    if (/[?&]widget=1/.test(location.search)) document.body.classList.add("widget-mode");
+
+    // Network status and offline queue
+    window.addEventListener("online", () => { updateNetBar(); flushQueue(); });
+    window.addEventListener("offline", updateNetBar);
+    if (els.netBar) els.netBar.addEventListener("click", () => { if (navigator.onLine) flushQueue(); });
+    updateNetBar();
+    flushQueue();
+
+    // Reminders and weekly report checks
+    checkFollowUps(); checkWeeklyReport();
+    setInterval(() => { checkTaskReminders(); checkFollowUps(); checkWeeklyReport(); }, 30000);
+    if (els.taskDate) els.taskDate.value = new Date().toISOString().slice(0, 10);
+
     els.input.addEventListener("input", autoResize);
     els.input.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.shiftKey && window.innerWidth > 720) {
@@ -927,25 +1727,7 @@
       sendMessage(els.input.value);
     });
 
-    els.newChatBtn.addEventListener("click", () => {
-      if (state.busy) { toast("انتظر انتهاء الرد الحالي"); return; }
-      state.conversationId = "";
-      state.messages = [];
-      state.attachments = [];
-      state.activeDirect = null;
-      localStorage.removeItem(CONV_STORE);
-      localStorage.removeItem(MSG_STORE);
-      els.input.placeholder = "تحدث إلى فريق عمل Creative Media";
-      const oldInner = els.messages.querySelector(".messages-inner");
-      if (oldInner) oldInner.innerHTML = "";
-      showWelcome();
-      updateDirectUI();
-      renderStaff();
-      autoResize();
-      els.input.focus();
-      setStatus("working", true);
-      toast("بدأت محادثة جديدة");
-    });
+    els.newChatBtn.addEventListener("click", startNewChat);
 
     els.settingsBtn.addEventListener("click", openSettings);
     els.settingsCancel.addEventListener("click", closeSettings);

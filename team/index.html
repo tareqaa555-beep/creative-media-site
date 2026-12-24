@@ -77,6 +77,19 @@
         <button type="button" data-status="ready">جاهز</button>
       </div>
     </div>
+    <div class="net-bar hidden" id="netBar"></div>
+    <div class="tools-strip" id="toolsStrip">
+      <button type="button" id="chatsBtn">المحادثات</button>
+      <button type="button" id="calendarBtn">التقويم والمهام</button>
+      <button type="button" id="adminBtn">لوحة الإدارة</button>
+      <button type="button" id="stripLibraryBtn">المكتبة</button>
+      <button type="button" id="stripProfileBtn">ملف العميل</button>
+      <button type="button" id="quickBtn">طلب سريع</button>
+      <button type="button" id="imageBtn">ولّد صورة</button>
+      <button type="button" id="widgetBtn">ودجت الموقع</button>
+      <button type="button" id="templatesBtn">قوالب رسائل</button>
+      <button type="button" id="docsBtn">فاتورة / عقد</button>
+    </div>
 
     <section class="messages" id="messages" aria-live="polite">
       <div class="welcome" id="welcome">
@@ -156,9 +169,158 @@
     <input id="clientAudience" type="text" placeholder="شباب وعائلات في صنعاء">
     <label for="clientNotes">ملاحظات مهمة</label>
     <textarea id="clientNotes" rows="3" placeholder="نبرة الصوت، منتجات مميزة، أشياء يفضلها العميل..."></textarea>
+    <div class="task-form-row">
+      <div><label for="clientDeal">قيمة الاتفاق (ريال)</label><input id="clientDeal" type="number" inputmode="numeric" placeholder="0"></div>
+      <div><label for="clientPaid">المدفوع (ريال)</label><input id="clientPaid" type="number" inputmode="numeric" placeholder="0"></div>
+    </div>
     <div class="modal-actions">
       <button type="button" class="ghost-btn" id="clientCancel">إلغاء</button>
       <button type="button" class="primary-btn" id="clientSave">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="chatsModal">
+  <div class="modal modal-wide">
+    <h3>المحادثات</h3>
+    <p>كل محادثة محفوظة باسم العميل أو المشروع، ابحث فيها وارجع لها في أي وقت.</p>
+    <input id="chatSearch" class="search-input" type="search" placeholder="ابحث باسم العميل أو داخل المحادثات…">
+    <div class="library-list" id="chatList"></div>
+    <div class="modal-actions">
+      <button type="button" class="ghost-btn" id="chatsNew">محادثة جديدة</button>
+      <button type="button" class="primary-btn" id="chatsClose">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="calendarModal">
+  <div class="modal modal-wide">
+    <h3>التقويم والمهام</h3>
+    <p>رتّب مواعيد النشر والمهام والمتابعات، والتطبيق يذكّرك وقتها.</p>
+    <div class="task-form">
+      <label for="taskTitle">المهمة</label>
+      <input id="taskTitle" type="text" placeholder="مثال: نشر بوستر عرض العيد">
+      <div class="task-form-row">
+        <div><label for="taskDate">التاريخ</label><input id="taskDate" type="date"></div>
+        <div><label for="taskTime">الوقت</label><input id="taskTime" type="time"></div>
+      </div>
+      <label for="taskNote">ملاحظة (اختياري)</label>
+      <input id="taskNote" type="text" placeholder="المنصة، العميل، تفاصيل…">
+      <button type="button" class="primary-btn task-add-btn" id="addTaskBtn">إضافة المهمة</button>
+    </div>
+    <div class="library-list" id="taskList"></div>
+    <div class="modal-actions">
+      <button type="button" class="primary-btn" id="calendarClose">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="adminModal">
+  <div class="modal modal-wide">
+    <h3>لوحة الإدارة</h3>
+    <p>نظرة سريعة على المحادثات والردود والتقييمات وأداء الموظفين على هذا الجهاز.</p>
+    <div class="admin-content" id="adminContent"></div>
+    <div class="modal-actions">
+      <button type="button" class="primary-btn" id="adminClose">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="imageModal">
+  <div class="modal modal-wide">
+    <h3>توليد بوستر / صورة</h3>
+    <p>اكتب نص البوستر واختر الألوان، وشوف المعاينة ثم نزّل الصورة PNG جاهزة للنشر.</p>
+    <label for="posterTitle">العنوان الرئيسي</label>
+    <input id="posterTitle" type="text" placeholder="مثال: خصومات العيد تصل 50%">
+    <label for="posterSub">النص الفرعي</label>
+    <input id="posterSub" type="text" placeholder="اسم العميل أو العرض أو التفاصيل">
+    <div class="task-form-row">
+      <div><label for="posterPhone">رقم واتساب (يظهر أسفل البوستر)</label><input id="posterPhone" type="tel" dir="ltr" placeholder="773201030"></div>
+      <div><label for="posterScheme">الألوان</label>
+        <select id="posterScheme" class="search-input" style="margin:0">
+          <option value="navy">كحلي وذهبي</option>
+          <option value="dark">ليل ملكي</option>
+          <option value="green">أخضر وذهبي</option>
+          <option value="light">عاجي فاخر</option>
+          <option value="red">أحمر وذهبي</option>
+        </select>
+      </div>
+    </div>
+    <button type="button" class="primary-btn task-add-btn" id="posterGenerate">تحديث المعاينة</button>
+    <div id="posterPreview" class="poster-preview"></div>
+    <div class="modal-actions">
+      <button type="button" class="ghost-btn" id="imageClose">إغلاق</button>
+      <button type="button" class="ghost-btn" id="posterDownloadSvg">تحميل SVG</button>
+      <button type="button" class="primary-btn" id="posterDownloadPng">تحميل PNG</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="quickModal">
+  <div class="modal">
+    <h3>طلب سريع</h3>
+    <p>املأ البيانات المختصرة، والتطبيق ينشئ ملف العميل ومهمة متابعة ويرسل الطلب للفريق.</p>
+    <label for="quickName">اسم العميل / النشاط</label>
+    <input id="quickName" type="text" placeholder="مثال: أسطورة الخليج">
+    <label for="quickPhone">واتساب العميل</label>
+    <input id="quickPhone" type="tel" dir="ltr" placeholder="9675xxxxxxxx">
+    <label for="quickService">الخدمة المطلوبة</label>
+    <select id="quickService" class="search-input" style="margin:0">
+      <option>حملة إعلانية متكاملة</option>
+      <option>تصميم هوية بصرية</option>
+      <option>إدارة محتوى شهري</option>
+      <option>إدارة منصات التواصل</option>
+      <option>تطبيق جوال أو موقع</option>
+      <option>نظام إداري مخصص</option>
+      <option>أخرى</option>
+    </select>
+    <label for="quickDetails">تفاصيل الطلب</label>
+    <textarea id="quickDetails" rows="3" placeholder="اكتب فكرة العميل، ميزانيته، موعده..."></textarea>
+    <div class="modal-actions">
+      <button type="button" class="ghost-btn" id="quickClose">إلغاء</button>
+      <button type="button" class="primary-btn" id="quickSave">إنشاء وإرسال</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="templatesModal">
+  <div class="modal modal-wide">
+    <h3>قوالب رسائل جاهزة</h3>
+    <p>اختر القالب وعدّله ثم أرسله للعميل على واتساب أو أدرجه في المحادثة.</p>
+    <div class="library-list" id="templatesList"></div>
+    <div class="modal-actions">
+      <button type="button" class="primary-btn" id="templatesClose">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="docsModal">
+  <div class="modal">
+    <h3>فاتورة / عقد</h3>
+    <p>أنشئ مستنداً بهوية Creative Media جاهزاً للطباعة أو الحفظ PDF.</p>
+    <label for="docType">نوع المستند</label>
+    <select id="docType" class="search-input" style="margin:0"><option value="invoice">فاتورة</option><option value="contract">عقد / اتفاقية</option></select>
+    <label for="docClient">اسم العميل</label>
+    <input id="docClient" type="text" placeholder="مثال: أسطورة الخليج">
+    <label for="docAmount">المبلغ الإجمالي (ريال)</label>
+    <input id="docAmount" type="number" inputmode="numeric" placeholder="0">
+    <label for="docDetails">تفاصيل البنود / الاتفاق</label>
+    <textarea id="docDetails" rows="4" placeholder="بنود العمل، نطاق الخدمة، المدة، شروط الدفع..."></textarea>
+    <div class="modal-actions">
+      <button type="button" class="ghost-btn" id="docsClose">إلغاء</button>
+      <button type="button" class="primary-btn" id="docsPrint">طباعة / PDF</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="widgetModal">
+  <div class="modal modal-wide">
+    <h3>ودجت الموقع</h3>
+    <p>انسخ الكود التالي وضعه قبل نهاية صفحة موقع كريتيف ميديا، وسيظهر زر عائم يفتح الفريق مباشرة للعملاء.</p>
+    <textarea id="widgetCode" rows="7" dir="ltr" readonly></textarea>
+    <div class="modal-actions">
+      <button type="button" class="ghost-btn" id="widgetClose">إغلاق</button>
+      <button type="button" class="primary-btn" id="widgetCopy">نسخ الكود</button>
     </div>
   </div>
 </div>
