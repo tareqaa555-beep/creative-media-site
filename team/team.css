@@ -284,11 +284,11 @@ button{cursor:pointer}
   .sidebar-label{display:none}
   .staff-list{flex-direction:row;overflow-x:auto;overflow-y:hidden;gap:7px;padding:2px 0 4px;scrollbar-width:none}
   .staff-list::-webkit-scrollbar{display:none}
-  .staff-item{flex:0 0 auto;padding:4px 8px 4px 10px;border-radius:999px;background:rgba(255,255,255,.07);gap:7px}
+  .staff-item{flex:0 0 auto;padding:6px 9px 6px 10px;border-radius:16px;background:rgba(255,255,255,.07);gap:7px}
   .staff-direct-mark{font-size:9px;padding:3px 6px}
   .avatar{width:31px;height:31px;flex-basis:31px;font-size:12px}
-  .staff-role{display:none}
-  .staff-name{font-size:11.5px}
+  .staff-role{display:block;font-size:9.5px;line-height:1.3;color:rgba(255,255,255,.62)}
+  .staff-name{font-size:12px;font-weight:600;line-height:1.3}
   .sidebar-foot{display:none}
   .chat{height:auto;min-height:0}
   .topbar{height:60px;flex-basis:60px;padding:0 14px}

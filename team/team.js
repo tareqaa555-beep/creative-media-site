@@ -26,8 +26,8 @@
     { id: "tech", name: "فؤاد الحداد", role: "مطوّر التطبيقات والأنظمة", short: "برمجة التطبيقات والأنظمة", initial: "ف", color: "linear-gradient(135deg,#28457a,#5379bc)", photo: "avatars/fouad.jpg", direct: true },
     { id: "internal", name: "نجيب الشيباني", role: "المساعد الداخلي للفريق", short: "المساعد الداخلي للفريق", initial: "ن", color: "linear-gradient(135deg,#46613f,#7c9c70)", photo: "avatars/najib.jpg", direct: true },
     { id: "hyv", name: "انتصار معياد", role: "السكرتير التنفيذي", short: "السكرتير التنفيذي", initial: "ا", color: "linear-gradient(135deg,#b98a2e,#6b4f1d)", photo: "", direct: true },
-    { id: "review", name: "طارق الجعدي", role: "المدير العام", short: "المدير العام", initial: "ط", color: "linear-gradient(135deg,#3b2f2a,#7b6553)", photo: "avatars/tareq.jpg", direct: false },
-    { id: "intake", name: "ريم الصبري", role: "موظفة الاستقبال والاستمارة", short: "الاستقبال والاستمارة", initial: "ر", color: "linear-gradient(135deg,#4e6b86,#91acc2)", photo: "avatars/reem.jpg", direct: false },
+    { id: "review", name: "طارق الجعدي", role: "المدير العام", short: "المدير العام", initial: "ط", color: "linear-gradient(135deg,#3b2f2a,#7b6553)", photo: "avatars/tareq.jpg", direct: true },
+    { id: "intake", name: "ريم الصبري", role: "موظفة الاستقبال والاستمارة", short: "الاستقبال والاستمارة", initial: "ر", color: "linear-gradient(135deg,#4e6b86,#91acc2)", photo: "avatars/reem.jpg", direct: true },
     { id: "ship", name: "بشير العمراني", role: "تنفيذ الطلبات", short: "تنفيذ الطلبات", initial: "S", color: "linear-gradient(135deg,#12243b,#b98a2e)", photo: "../assets/logo-mark.png", direct: true }
   ];
 
@@ -130,7 +130,7 @@
     const cls = "avatar " + extraClass;
     if (staff.photo) {
       return `<span class="${cls}" style="background:${staff.color}" data-initial="${escapeHtml(staff.initial)}">
-        <img src="${escapeHtml(staff.photo)}" alt="${escapeHtml(staff.name)}" loading="lazy" onerror="this.remove()">
+        <img src="${escapeHtml(staff.photo)}?v=25" alt="${escapeHtml(staff.name)}" loading="lazy" onerror="this.remove()">
       </span>`;
     }
     return `<span class="${cls}" style="background:${staff.color}">${escapeHtml(staff.initial)}</span>`;
