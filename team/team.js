@@ -793,7 +793,9 @@
     });
     actions.querySelector("[data-approve]").addEventListener("click", () => {
       const url = buildApprovalLink(rawText, staff);
-      copyText(url).then(() => toast("تم نسخ رابط الموافقة، أرسله للعميل")).catch(() => window.open(url, "_blank"));
+      const cp = getClientProfile();
+      const paidNow = Number(cp.deal || 0) > 0 && Number(cp.paid || 0) >= Number(cp.deal || 0);
+      copyText(url).then(() => toast(paidNow ? "تم نسخ رابط الموافقة (مدفوع — نسخة نهائية)" : "تم نسخ رابط المعاينة (مسودة مائية — يُفتح نهائي بعد الدفع)")).catch(() => window.open(url, "_blank"));
     });
   }
 
@@ -1212,7 +1214,8 @@
   /* ---------- Approval links, upsell, leads, reports, backup, posters, quick requests ---------- */
   function buildApprovalLink(rawText, staff) {
     const p = getClientProfile();
-    const payload = { t: String(rawText || "").slice(0, 3500), s: staff ? staff.name : "فريق Creative Media", c: p.name || "العميل", ph: p.phone || "" };
+    const isPaid = Number(p.deal || 0) > 0 && Number(p.paid || 0) >= Number(p.deal || 0);
+    const payload = { t: String(rawText || "").slice(0, 3500), s: staff ? staff.name : "فريق Creative Media", c: p.name || "العميل", ph: p.phone || "", paid: isPaid };
     let encoded = "";
     try { encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload)))); } catch { encoded = ""; }
     const base = location.href.split("#")[0].split("?")[0].replace(/index\.html$/, "");
