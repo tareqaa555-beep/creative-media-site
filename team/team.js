@@ -423,7 +423,7 @@
           <button type="button" data-lib-open>فتح المشروع</button>
           <button type="button" data-lib-download>تحميل</button>
           <button type="button" data-lib-copy>نسخ الملخص</button>
-          <button type="button" data-lib-wa>أرسل للعميل</button>
+          <button type="button" data-lib-wa>إرسال واتساب</button>
           <button type="button" class="danger" data-lib-delete>حذف</button>
         </div>
       </div>`;

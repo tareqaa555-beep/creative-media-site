@@ -62,6 +62,9 @@
   function openModal(title, html) { $("#modalTitle").textContent = title; $("#modalBody").innerHTML = html; $("#modal").classList.remove("hidden"); }
   function closeModal() { $("#modal").classList.add("hidden"); }
 
+  function bindTabs() {
+    document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => render(b.dataset.tab)));
+  }
   /* ---------- Gate ---------- */
   function initGate() {
     const gate = $("#gate");
@@ -72,7 +75,7 @@
       if ($("#gateInput").value.trim() === adminCode()) {
         localStorage.setItem(ADMIN_OK_KEY, "1");
         gate.classList.remove("show"); $("#admin").classList.remove("hidden");
-        render("staff");
+        render("staff"); bindTabs();
       } else {
         $("#gateErr").textContent = "الكود غير صحيح";
         $("#gateInput").value = "";
@@ -575,7 +578,7 @@
   function init() {
     if (!initGate()) return;
     render("staff");
-    document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => render(b.dataset.tab)));
+    bindTabs();
     $("#logoutBtn").addEventListener("click", () => { localStorage.removeItem(ADMIN_OK_KEY); location.reload(); });
     $("#modalClose").addEventListener("click", closeModal);
     $("#modal").addEventListener("click", (e) => { if (e.target === $("#modal")) closeModal(); });
