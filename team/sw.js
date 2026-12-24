@@ -1,5 +1,5 @@
-const CACHE = "cm-team-v35";
-const ASSETS = ["./","./index.html","./team.css?v=35","./team.js?v=35","./config.js?v=35","./admin.html","./admin.js?v=35","./admin.css?v=35","./approve.html?v=11","./widget.js","./manifest.webmanifest","./icons/icon-192.png","./icons/icon-512.png","../assets/logo-mark.png"];
+const CACHE = "cm-team-v36";
+const ASSETS = ["./","./index.html","./team.css?v=36","./team.js?v=36","./config.js?v=36","./admin.html","./admin.js?v=36","./admin.css?v=36","./approve.html?v=11","./widget.js","./manifest.webmanifest","./icons/icon-192.png","./icons/icon-512.png","../assets/logo-mark.png"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS).catch(()=>{})).then(() => self.skipWaiting()));
 });
