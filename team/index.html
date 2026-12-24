@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Creative Team">
-<link rel="stylesheet" href="team.css?v=25">
+<link rel="stylesheet" href="team.css?v=26">
 <script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
 </head>
@@ -81,6 +81,18 @@
         </button>
       </div>
     </header>
+
+    <div class="direct-head hidden" id="directHead">
+      <button type="button" class="direct-back" id="directBack" title="رجوع للفريق" aria-label="رجوع للفريق">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+      </button>
+      <span class="direct-avatar avatar" id="directAvatar"></span>
+      <div class="direct-meta">
+        <b id="directName"></b>
+        <span id="directRole"></span>
+      </div>
+      <span class="direct-badge">محادثة مباشرة</span>
+    </div>
 
     <div class="order-status" id="orderStatus">
       <span class="order-status-label">حالة الطلب</span>
@@ -387,7 +399,7 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="config.js?v=25"></script>
-<script src="team.js?v=25"></script>
+<script src="config.js?v=26"></script>
+<script src="team.js?v=26"></script>
 </body>
 </html>

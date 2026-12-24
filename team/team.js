@@ -48,6 +48,7 @@
     staffList: $("#staffList"),
     messages: $("#messages"),
     welcome: $("#welcome"),
+    directHead: $("#directHead"), directBack: $("#directBack"), directAvatar: $("#directAvatar"), directName: $("#directName"), directRole: $("#directRole"),
     suggestions: $("#suggestions"),
     composer: $("#composer"),
     input: $("#input"),
@@ -176,20 +177,29 @@
 
   function updateDirectUI() {
     const s = state.activeDirect ? byId[state.activeDirect] : null;
+    const chatEl = document.querySelector(".chat");
+    if (chatEl) chatEl.classList.toggle("direct-chat", !!s);
+    if (els.directHead) {
+      els.directHead.classList.toggle("hidden", !s);
+      if (s) {
+        els.directAvatar.style.background = s.color;
+        els.directAvatar.innerHTML = s.photo ? `<img src="${escapeHtml(s.photo)}?v=25" alt="${escapeHtml(s.name)}" onerror="this.remove()">` : escapeHtml(s.initial);
+        els.directName.textContent = s.name;
+        els.directRole.textContent = s.role;
+      }
+    }
     els.composer.classList.toggle("direct-mode", !!s);
     renderAttachments();
+    if (s) {
+      hideWelcome();
+      requestAnimationFrame(() => scrollBottom(false));
+    } else if (!state.messages.length && !els.messages.querySelector(".messages-inner .msg")) {
+      showWelcome();
+    }
   }
 
   function renderAttachments() {
     const chunks = [];
-    if (state.activeDirect && byId[state.activeDirect]) {
-      const s = byId[state.activeDirect];
-      chunks.push(`<span class="attachment-chip direct-chip" style="border-color:${s.id === "design" ? "#d6a84a" : "var(--line)"}">
-        <span class="tiny-avatar" style="background:${s.color}">${escapeHtml(s.initial)}</span>
-        <span>محادثة مباشرة مع <b>${escapeHtml(s.name)}</b></span>
-        <button type="button" id="clearDirect" title="العودة للفريق">×</button>
-      </span>`);
-    }
     state.attachments.forEach(a => {
       chunks.push(`<span class="attachment-chip">
         <span class="clip-dot"></span>
@@ -198,13 +208,6 @@
       </span>`);
     });
     els.attachments.innerHTML = chunks.join("");
-    const clear = $("#clearDirect");
-    if (clear) clear.addEventListener("click", () => {
-      state.activeDirect = null;
-      els.input.placeholder = "تحدث إلى فريق عمل Creative Media";
-      updateDirectUI();
-      renderStaff();
-    });
     els.attachments.querySelectorAll("[data-remove-file]").forEach(b => {
       b.addEventListener("click", () => {
         state.attachments = state.attachments.filter(x => x.id !== b.dataset.removeFile);
@@ -2063,6 +2066,13 @@
     });
 
     els.newChatBtn.addEventListener("click", startNewChat);
+    if (els.directBack) els.directBack.addEventListener("click", () => {
+      state.activeDirect = null;
+      els.input.placeholder = "تحدث إلى فريق عمل Creative Media";
+      updateDirectUI();
+      renderStaff();
+      els.input.focus();
+    });
 
     els.settingsBtn.addEventListener("click", openSettings);
     els.settingsCancel.addEventListener("click", closeSettings);
