@@ -18,7 +18,10 @@
   const REPORT_STORE = "cm_team_last_report";
   const UPSALE_STORE = "cm_team_upsells";
 
-  const STAFF = [
+  function adminSettings() {
+    try { return JSON.parse(localStorage.getItem("cm_team_settings") || "{}") || {}; } catch (e) { return {}; }
+  }
+  const STAFF_DEFAULT = [
     { id: "strategy", name: "سالم العزي", role: "المدير الإبداعي للاستراتيجية وخدمة العملاء", short: "الاستراتيجية وخدمة العملاء", initial: "س", color: "linear-gradient(135deg,#12243b,#2f527c)", photo: "avatars/salim.jpg", direct: true },
     { id: "content", name: "هدى الشامي", role: "كاتبة المحتوى والإعلانات", short: "كتابة المحتوى والإعلانات", initial: "ه", color: "linear-gradient(135deg,#8b4a5c,#c07f8f)", photo: "avatars/huda.jpg", direct: true },
     { id: "design", name: "ياسر المقطري", role: "مصمم البوسترات والفيديو", short: "تصميم البوسترات والفيديو", initial: "ي", color: "linear-gradient(135deg,#b98a2e,#d6a84a)", photo: "avatars/yasser.jpg", direct: true },
@@ -30,7 +33,15 @@
     { id: "intake", name: "ريم الصبري", role: "موظفة الاستقبال والاستمارة", short: "الاستقبال والاستمارة", initial: "ر", color: "linear-gradient(135deg,#4e6b86,#91acc2)", photo: "avatars/reem.jpg", direct: true },
     { id: "ship", name: "بشير العمراني", role: "تنفيذ الطلبات", short: "تنفيذ الطلبات", initial: "S", color: "linear-gradient(135deg,#12243b,#b98a2e)", photo: "../assets/logo-mark.png", direct: true }
   ];
-
+  const STAFF = (() => {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem("cm_team_staff") || "null"); } catch (e) {}
+    if (!Array.isArray(saved) || !saved.length) return STAFF_DEFAULT.map(s => ({ ...s }));
+    return STAFF_DEFAULT.map(d => {
+      const o = saved.find(x => x && x.id === d.id) || {};
+      return { ...d, ...o, id: d.id, name: (o.name || d.name).trim(), role: (o.role || d.role).trim(), color: o.color || d.color, initial: o.initial || String(o.name || d.name).trim().charAt(0) || d.initial, direct: o.direct !== false, hidden: !!o.hidden };
+    });
+  })();
   const byId = Object.fromEntries(STAFF.map(s => [s.id, s]));
   const SUGGESTIONS = [
     "جهّز حملة إعلانية كاملة لمطعم صغير في صنعاء",
@@ -138,7 +149,7 @@
   }
 
   function renderStaff() {
-    els.staffList.innerHTML = STAFF.map(s => {
+    els.staffList.innerHTML = STAFF.filter(s => !s.hidden).map(s => {
       const active = state.activeDirect === s.id || state.typingStaff === s.id;
       const tag = s.direct ? "button" : "div";
       const attrs = s.direct ? `type="button" data-staff="${s.id}" title="تحدث مباشرة مع ${escapeHtml(s.name)}"` : "";
@@ -1131,7 +1142,7 @@
   const GEMINI_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash"];
   const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
   const GROQ_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
-  function getGroqKey() { return ((CFG.groqKey || "") + "").trim() || (localStorage.getItem("cm_groq_key") || "").trim(); }
+  function getGroqKey() { return (localStorage.getItem("cm_groq_key") || "").trim() || ((CFG.groqKey || "") + "").trim(); }
   function hasDirectKey() { return !!(getGeminiKey() || getGroqKey()); }
   async function groqCall({ system, history, userText, temperature = 0.7 }) {
     const gk = getGroqKey();
@@ -1342,7 +1353,7 @@
     }
   }
     const ROUTER_PROMPT = "أنت موزّع طلبات فريق كريتيف ميديا. حوّل الطلب للموظف الأقدر على تنفيذه فعلياً حسب قدراته:\n- strategy (سالم العزي): الخطط، الحملات، العروض والأسعار، ردود العملاء، الاستشارات، التقارير. لا يبني ولا ينشر.\n- content (هدى الشامي): نصوص المنشورات والإعلانات والسكربتات والرسائل النصية. لا تصاميم ولا نشر.\n- design (ياسر المقطري): البوسترات والصور والهوية البصرية والفيديو والموشن، توليد الصور وتعديلها.\n- publish (منى الحكيمي): جداول النشر، اختيار المنصات والتوقيت، إدارة صفحات التواصل.\n- tech (فؤاد الحداد): بناء المواقع والصفحات والتطبيقات والأنظمة والأكواد والأتمتة وأي طلب HTML/برمجة.\n- internal (نجيب الشيباني): المهام الداخلية، تنظيم الفريق، متابعة العملاء، التقارير الدورية.\n- hyv (انتصار معياد): المواعيد، التذكيرات، الحجوزات، الرسائل والمتابعات الشخصية.\n- ship (بشير العمراني): التنفيذ الفعلي عبر Ship عندما يطلب العميل تنفيذاً صريحاً يحتاج أدوات (بناء شيء ونشره، إرسال، توليد ملف/صورة جاهزة) ولا يحدد موظفاً.\nقاعدة: صفحة ويب أو موقع أو أداة أو كود = tech ولو ذُكر التصميم. صورة أو بوستر = design ولو ذُكرت الحملة. إذا طلب العميل موظفاً بالاسم استخدمه هو.\nأجب بكلمة واحدة فقط: معرف القسم بالإنجليزي دون أي شرح.";
-  function getGeminiKey() { return ((CFG.geminiKey || "") + "").trim() || (localStorage.getItem("cm_gemini_key") || "").trim(); }
+  function getGeminiKey() { return (localStorage.getItem("cm_gemini_key") || "").trim() || ((CFG.geminiKey || "") + "").trim(); }
   function readFileDataURL(file) {
     return new Promise((resolve, reject) => {
       const r = new FileReader();
@@ -2000,12 +2011,17 @@
     { id: "follow", name: "متابعة عميل", text: "مرحباً {name}،\nحبيت أتابع معكم بخصوص طلبكم السابق. هل تحب نكمل الترتيبات أو نرسل لكم العرض من جديد؟\nنحن جاهزين لخدمتكم." },
     { id: "delay", name: "اعتذار عن تأخير", text: "مرحباً {name}،\nنعتذر عن التأخير في تسليم طلبكم، ونشكر تفهمكم. العمل حالياً في المرحلة الأخيرة وسيصلكم خلال أقرب وقت ممكن.\nشكراً لصبركم." }
   ];
+  function getMessageTemplates() {
+    const set = adminSettings();
+    return Array.isArray(set.templates) && set.templates.length ? set.templates : MESSAGE_TEMPLATES;
+  }
   function templateText(t) {
     const p = getClientProfile();
     return t.text.replace(/\{name\}/g, p.name || "عميلنا العزيز");
   }
   function openTemplates() {
-    els.templatesList.innerHTML = MESSAGE_TEMPLATES.map(t => `<div class="library-item" data-tpl="${t.id}">
+    const tpls = getMessageTemplates();
+    els.templatesList.innerHTML = tpls.map(t => `<div class="library-item" data-tpl="${t.id}">
       <div class="library-item-head"><span class="library-item-title">${escapeHtml(t.name)}</span></div>
       <div class="library-item-text">${escapeHtml(templateText(t)).slice(0, 260)}</div>
       <div class="library-item-actions">
@@ -2015,7 +2031,7 @@
       </div>
     </div>`).join("");
     els.templatesList.querySelectorAll("[data-tpl]").forEach(card => {
-      const t = MESSAGE_TEMPLATES.find(x => x.id === card.dataset.tpl);
+      const t = tpls.find(x => x.id === card.dataset.tpl);
       if (!t) return;
       card.querySelector("[data-tpl-insert]").addEventListener("click", () => { els.input.value = templateText(t); closeTemplates(); autoResize(); els.input.focus(); });
       card.querySelector("[data-tpl-wa]").addEventListener("click", () => { sendWhatsApp(templateText(t)); toast("فتحت واتساب بالرسالة جاهزة"); });
@@ -2167,7 +2183,7 @@
   function initGate() {
     const gate = document.getElementById("gate");
     const form = document.getElementById("gateForm");
-    const code = String(CFG.accessCode || "").trim();
+    const code = String(adminSettings().accessCode || CFG.accessCode || "").trim();
     if (!gate || !form || !code) { if (gate) gate.remove(); return; }
     if (localStorage.getItem(GATE_STORE) === "1") { gate.remove(); return; }
     document.body.classList.add("gated");
@@ -2382,13 +2398,18 @@
     });
   }
 
+  function getSuggestions() {
+    const set = adminSettings();
+    return Array.isArray(set.suggestions) && set.suggestions.length ? set.suggestions : SUGGESTIONS;
+  }
   function renderSuggestions() {
-    els.suggestions.innerHTML = SUGGESTIONS.map(q =>
+    const list = getSuggestions();
+    els.suggestions.innerHTML = list.map(q =>
       `<button type="button" class="suggestion"><span>${escapeHtml(q)}</span></button>`
     ).join("");
     els.suggestions.querySelectorAll("button").forEach((btn, i) => {
       btn.addEventListener("click", () => {
-        const text = SUGGESTIONS[i];
+        const text = list[i];
         if (!getKey() && !hasDirectKey()) { openSettings(); toast("أضف مفتاح تشغيل للوكلاء"); return; }
         els.input.value = text;
         autoResize();
