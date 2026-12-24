@@ -577,7 +577,7 @@ workflow:
               name: "المساعد الداخلي للفريق"
             - id: "ship"
               name: "تنفيذ Ship"
-          instruction: "صنّف طلب العميل (المكتوب في البريف) إلى القسم الأنسب من فريق كريتيف ميديا: strategy للاستراتيجية والحملات والعروض وعروض الأسعار والاستفسارات العامة وخدمة العملاء والشكاوى ومتابعة الطلبات والطلبات المركبة؛ content لكتابة المحتوى والمنشورات والإعلانات وخطط المحتوى؛ design لتصميم البوسترات والهوية البصرية والفيديو والموشن؛ publish لتجهيز نشر المنشورات على المنصات وجدولتها؛ tech لبرمجة التطبيقات والأنظمة والمواقع ومواصفاتها؛ internal لطلبات الموظفين الداخلية في كريتيف ميديا (مهام، جدولة، مسودة داخلية، متابعة عملاء من الموظف)؛ ship للطلبات التي تطلب تنفيذ عمل فعلي عبر Ship (بناء موقع أو تطبيق، توليد صورة، تعديل ملف، نشر). إن ذكر الطلب «نفّذ عبر Ship» فاختر ship. اختر التصنيف الأقرب لهدف الطلب الأساسي."
+          instruction: "صنّف طلب العميل (المكتوب في البريف) إلى القسم الأنسب من فريق كريتيف ميديا: strategy للاستراتيجية والحملات والعروض وعروض الأسعار والاستفسارات العامة وخدمة العملاء والشكاوى ومتابعة الطلبات والطلبات المركبة؛ content لكتابة المحتوى والمنشورات والإعلانات وخطط المحتوى؛ design لتصميم البوسترات والهوية البصرية والفيديو والموشن؛ publish لتجهيز نشر المنشورات على المنصات وجدولتها؛ tech لبرمجة التطبيقات والأنظمة والمواقع ومواصفاتها؛ أي طلب لكتابة صفحة ويب أو HTML أو موقع أو كود برمجي فهو tech حتى لو ذكر تصميم أو ألوان أو تنسيق؛ internal لطلبات الموظفين الداخلية في كريتيف ميديا (مهام، جدولة، مسودة داخلية، متابعة عملاء من الموظف)؛ ship للطلبات التي تطلب تنفيذ عمل فعلي عبر Ship (بناء موقع أو تطبيق، توليد صورة، تعديل ملف، نشر). إن ذكر الطلب «نفّذ عبر Ship» فاختر ship. اختر التصنيف الأقرب لهدف الطلب الأساسي."
           topics: []
         position:
           x: 1200
@@ -602,8 +602,8 @@ workflow:
           title: "المدير الإبداعي للاستراتيجية وخدمة العملاء"
           desc: "خطط وحملات وعروض وردود ومتابعة العملاء"
           model:
-            provider: "langgenius/gemini/google"
-            name: "gemini-3.1-flash-lite"
+            provider: "langgenius/openai/openai"
+            name: "gpt-4o-mini"
             mode: "chat"
             completion_params:
               temperature: 0.6
@@ -710,8 +710,8 @@ workflow:
           title: "وكيل كتابة المحتوى والإعلانات"
           desc: "منشورات، خطط محتوى، ونصوص إعلانية"
           model:
-            provider: "langgenius/gemini/google"
-            name: "gemini-3.1-flash-lite"
+            provider: "langgenius/openai/openai"
+            name: "gpt-4o-mini"
             mode: "chat"
             completion_params:
               temperature: 0.6
@@ -818,8 +818,8 @@ workflow:
           title: "وكيل تصميم البوسترات والفيديو"
           desc: "يصمّم البوسترات والهوية بأكواد وعناصر فعلية"
           model:
-            provider: "langgenius/gemini/google"
-            name: "gemini-3.1-flash-lite"
+            provider: "langgenius/openai/openai"
+            name: "gpt-4o-mini"
             mode: "chat"
             completion_params:
               temperature: 0.6
@@ -926,8 +926,8 @@ workflow:
           title: "وكيل نشر المحتوى على المنصات"
           desc: "نصوص النشر، الجدولة، وملاءمة كل منصة"
           model:
-            provider: "langgenius/gemini/google"
-            name: "gemini-3.1-flash-lite"
+            provider: "langgenius/openai/openai"
+            name: "gpt-4o-mini"
             mode: "chat"
             completion_params:
               temperature: 0.6
@@ -1034,8 +1034,8 @@ workflow:
           title: "وكيل برمجة التطبيقات والأنظمة"
           desc: "يكتب الكود الفعلي الكامل للتطبيقات والمواقع"
           model:
-            provider: "langgenius/gemini/google"
-            name: "gemini-3.1-flash-lite"
+            provider: "langgenius/openai/openai"
+            name: "gpt-4o-mini"
             mode: "chat"
             completion_params:
               temperature: 0.6
@@ -1142,8 +1142,8 @@ workflow:
           title: "المساعد الداخلي لفريق كريتيف ميديا"
           desc: "مهام الموظفين، متابعة عملاء، مسودات، مواعيد"
           model:
-            provider: "langgenius/gemini/google"
-            name: "gemini-3.1-flash-lite"
+            provider: "langgenius/openai/openai"
+            name: "gpt-4o-mini"
             mode: "chat"
             completion_params:
               temperature: 0.6
@@ -1250,8 +1250,8 @@ workflow:
           title: "وكيل تنفيذ Ship"
           desc: "حزمة تنفيذ دقيقة لوكيل Ship"
           model:
-            provider: "langgenius/gemini/google"
-            name: "gemini-3.1-flash-lite"
+            provider: "langgenius/openai/openai"
+            name: "gpt-4o-mini"
             mode: "chat"
             completion_params:
               temperature: 0.6
@@ -1360,19 +1360,7 @@ workflow:
           params: ""
           body:
             type: "json"
-            data:
-              - key: "title"
-                type: "text"
-                value: "طلب تنفيذ من فريق وكلاء كريتيف ميديا"
-              - key: "query"
-                type: "text"
-                value: "{{#sys.query#}}"
-              - key: "brief"
-                type: "text"
-                value: "{{#intake.text#}}"
-              - key: "deliverable"
-                type: "text"
-                value: "{{#rev_ship.text#}}"
+            data: "{\"title\":\"طلب تنفيذ من فريق وكلاء كريتيف ميديا\",\"query\":\"{{#sys.query#}}\",\"brief\":\"{{#intake.text#}}\",\"deliverable\":\"{{#rev_ship.text#}}\"}"
           timeout:
             connect: 10
             read: 20
