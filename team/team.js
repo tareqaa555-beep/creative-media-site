@@ -641,6 +641,7 @@
     const m = state.messages.find(x => x.id === msgId); if (m) { m.rating = rating; saveJSON(MSG_STORE, state.messages); persistCurrentChat(); }
   }
   function wireRating(el, staff) {
+    if (document.body.classList.contains("client-mode")) return;
     const msgId = el.dataset.msgId; if (!msgId) return;
     const old = el.querySelector(".rating-row"); if (old) old.remove();
     const row = document.createElement("div"); row.className = "rating-row";
@@ -860,38 +861,40 @@
   function wireAssistantActions(actions, rawText, staff) {
     if (!actions) return;
     actions.style.display = "flex";
+    const isClient = document.body.classList.contains("client-mode");
     actions.innerHTML = `
-      <button type="button" class="msg-action" data-copy>نسخ الرد</button>
-      <button type="button" class="msg-action" data-whatsapp>أرسل للعميل</button>
+      ${isClient ? "" : '<button type="button" class="msg-action" data-copy>نسخ الرد</button>'}
+      ${isClient ? "" : '<button type="button" class="msg-action" data-whatsapp>أرسل للعميل</button>'}
       <button type="button" class="msg-action" data-speak>استمع للرد</button>
       <button type="button" class="msg-action" data-download>تحميل ملف</button>
       <button type="button" class="msg-action" data-pdf>PDF</button>
-      <button type="button" class="msg-action" data-word>تحويل Word</button>
+      ${isClient ? "" : '<button type="button" class="msg-action" data-word>تحويل Word</button>'}
       <button type="button" class="msg-action" data-copy-sel>نسخ المحدد</button>
-      <button type="button" class="msg-action" data-approve>رابط الموافقة</button>`;
-    actions.querySelector("[data-copy]").addEventListener("click", async () => {
+      ${isClient ? "" : '<button type="button" class="msg-action" data-approve>رابط الموافقة</button>'}`;
+    const onAct = (sel, fn) => { const b = actions.querySelector(sel); if (b) b.addEventListener("click", fn); };
+    onAct("[data-copy]", async () => {
       await copyText(rawText);
       toast("تم نسخ الرد");
     });
-    actions.querySelector("[data-whatsapp]").addEventListener("click", () => {
+    onAct("[data-whatsapp]", () => {
       sendWhatsApp(rawText);
       toast("فتحت واتساب بالرد جاهز");
     });
-    actions.querySelector("[data-speak]").addEventListener("click", () => speakText(rawText));
-    actions.querySelector("[data-download]").addEventListener("click", () => {
+    onAct("[data-speak]", () => speakText(rawText));
+    onAct("[data-download]", () => {
       const date = new Date().toISOString().slice(0, 10);
       downloadText(rawText, `creative-media-${staff ? staff.id : "reply"}-${date}.md`);
       toast("تم تحميل الرد");
     });
-    actions.querySelector("[data-pdf]").addEventListener("click", () => exportPDF(rawText, staff));
-    actions.querySelector("[data-word]").addEventListener("click", () => downloadWord(rawText, staff));
-    actions.querySelector("[data-copy-sel]").addEventListener("click", async () => {
+    onAct("[data-pdf]", () => exportPDF(rawText, staff));
+    onAct("[data-word]", () => downloadWord(rawText, staff));
+    onAct("[data-copy-sel]", async () => {
       const sel = window.getSelection ? window.getSelection().toString().trim() : "";
       if (!sel) { toast("ظلّل جزءاً من النص أولاً ثم اضغط نسخ المحدد"); return; }
       await copyText(sel);
       toast("تم نسخ النص المحدد");
     });
-    actions.querySelector("[data-approve]").addEventListener("click", () => {
+    onAct("[data-approve]", () => {
       const url = buildApprovalLink(rawText, staff);
       const cp = getClientProfile();
       const paidNow = Number(cp.deal || 0) > 0 && Number(cp.paid || 0) >= Number(cp.deal || 0);
@@ -1479,13 +1482,14 @@
       return ["strategy", "content", "design", "publish", "tech", "internal", "hyv", "ship"].includes(id) ? id : "strategy";
     } catch (e) { if (e && e.code) throw e; return "strategy"; }
   }
+  const CLIENT_RULES = "\n\nقواعد إلزامية: لا تخترع خصومات أو عروضاً أو أسعاراً أو منتجات لم يذكرها العميل؛ أي عرض أو خصم تذكره يكون اقتراحاً واضحاً يحتاج موافقة العميل. إذا نوع النشاط غير واضح اسأل عنه قبل افتراض أصناف مثل القهوة أو الفطور. ردك موجّه للعميل مباشرة، فاقترح عليه ما يناسب طلبه بصيغة عرض واضح.";
   const EXEC_INTENT = /(^|\s)(سوي|سوّي|سو|نفّذ|نفذ|جهّز|جهز|اعمل|اعملي|اعمللي|صمّم|صمم|ولّد|ولد|اكتب|ابني|ابنِ|أنشئ|انشئ|انشر|أرسل|ارسل|ذكّرني|ذكرني|رتّب|رتب|خطّط|خطط|عدّل|عدل|حدّث|طوّر|طور|حضّر|حضر|أضف|اضف|احذف|انقل|ارفع|ابعت|ابعث|سجّل|سجل|فعّل|فعل|غيّر|غير)(\s|$)/;
   function wantsExecution(text) { return EXEC_INTENT.test(String(text || "")); }
   async function runDirectTeam({ query, directStaff, bubbleEl, files }) {
     const history = getHistoricalContext(6);
     const images = (files || []).filter(f => f && f.dataUrl);
     if (directStaff) {
-      const specPrompt = await fetchPromptFile("spec_" + directStaff.id);
+      const specPrompt = (await fetchPromptFile("spec_" + directStaff.id)) + CLIENT_RULES;
       const kb2 = await fetchKB();
       const specUser = "قاعدة معرفة كريتيف ميديا:\n" + kb2 + "\n\n" + query + filesNote(files);
       const text = await streamReply({ system: specPrompt, history, userText: specUser, images, temperature: 0.7 }, bubbleEl);
@@ -1524,7 +1528,7 @@
     const target = byId[targetId] || byId.strategy;
     state.typingStaff = target.id; renderStaff();
     setBubbleStaff(bubbleEl, target, true);
-    const specPrompt = await fetchPromptFile("spec_" + targetId);
+    const specPrompt = (await fetchPromptFile("spec_" + targetId)) + CLIENT_RULES;
     const kb2 = await fetchKB();
     const briefText = directStaff ? ("طلب مباشر من العميل إلى " + target.name + ".") : brief;
     const specUser = "قاعدة معرفة كريتيف ميديا:\n" + kb2 + "\n\nبريف الاستقبال:\n" + briefText + "\n\nطلب العميل:\n" + query + filesNote(files);
@@ -1532,7 +1536,7 @@
     state.typingStaff = "review"; renderStaff();
     setBubbleStaff(bubbleEl, byId.review, true);
     const revName = targetId === "ship" ? "rev_ship" : (targetId === "internal" ? "rev_internal" : "rev_standard");
-    const revPrompt = await fetchPromptFile(revName);
+    const revPrompt = (await fetchPromptFile(revName)) + CLIENT_RULES;
     const revUser = "طلب العميل:\n" + query + "\n\nالبريف: " + briefText + "\n\nمخرج الموظف:\n" + draft + filesNote(files);
     const finalText = await geminiCall({ system: revPrompt, userText: revUser, temperature: 0.5 });
     setBubbleStaff(bubbleEl, byId.review, false);
@@ -1747,6 +1751,18 @@
   function pickPackage(text) { return PACKAGES.find(p => p.re.test(String(text || ""))) || null; }
   function addUpsellSuggestion(el, replyText) {
     if (!el || el.querySelector(".upsell-chip")) return;
+    if (document.body.classList.contains("client-mode")) {
+      const userMsgC = [...state.messages].reverse().find(m => m.role === "user");
+      const pkgC = pickPackage((userMsgC ? userMsgC.text : "") + " " + replyText);
+      if (!pkgC) return;
+      const divC = document.createElement("div");
+      divC.className = "upsell-chip";
+      divC.innerHTML = `<b>اقتراح لك:</b> ${escapeHtml(pkgC.name)} — ${escapeHtml(pkgC.desc)} <span>${escapeHtml(pkgC.price)}</span>`;
+      const colC = el.querySelector(".msg-col");
+      const actionsC = el.querySelector(".msg-actions");
+      if (colC) colC.insertBefore(divC, actionsC || null);
+      return;
+    }
     const userMsg = [...state.messages].reverse().find(m => m.role === "user");
     const pkg = pickPackage((userMsg ? userMsg.text : "") + " " + replyText);
     if (!pkg) return;
