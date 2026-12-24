@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12243b">
+  <title>لوحة تحكم المدير العام — فريق Creative Media</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css?v=31">
+</head>
+<body>
+  <div class="gate" id="gate">
+    <form class="gate-card" id="gateForm">
+      <img src="../assets/logo-mark.png" alt="Creative Media">
+      <h1>لوحة تحكم المدير العام</h1>
+      <p>فريق عمل Creative Media — أدخل كود المدير العام</p>
+      <input type="password" id="gateInput" inputmode="numeric" autocomplete="off" placeholder="كود المدير العام" required>
+      <button type="submit">دخول</button>
+      <span class="gate-err" id="gateErr"></span>
+      <a href="./">العودة إلى تطبيق الفريق</a>
+    </form>
+  </div>
+
+  <div class="admin hidden" id="admin">
+    <header class="head">
+      <div class="head-brand">
+        <img src="../assets/logo-mark.png" alt="">
+        <div><h1>لوحة تحكم المدير العام</h1><p>فريق عمل Creative Media</p></div>
+      </div>
+      <div class="head-actions">
+        <a class="btn ghost" href="./" target="_blank">فتح التطبيق</a>
+        <button class="btn ghost" id="logoutBtn" type="button">خروج</button>
+      </div>
+    </header>
+
+    <nav class="tabs" id="tabs">
+      <button type="button" data-tab="staff" class="active">الموظفون</button>
+      <button type="button" data-tab="content">المحادثات والمخرجات</button>
+      <button type="button" data-tab="clients">العملاء والطلبات</button>
+      <button type="button" data-tab="tasks">المهام</button>
+      <button type="button" data-tab="settings">الإعدادات</button>
+      <button type="button" data-tab="reports">التقارير والنسخ</button>
+    </nav>
+
+    <main class="content" id="content"></main>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <div class="modal hidden" id="modal"><div class="modal-box"><div class="modal-head"><b id="modalTitle"></b><button type="button" id="modalClose">×</button></div><div class="modal-body" id="modalBody"></div></div></div>
+  <script src="admin.js?v=31"></script>
+</body>
+</html>
