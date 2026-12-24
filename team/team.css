@@ -237,7 +237,8 @@ button{cursor:pointer}
   flex:1;border:none;outline:none;resize:none;background:transparent;padding:10px 6px;max-height:160px;
   color:var(--ink);font-size:15px;line-height:1.6;min-height:41px;
 }
-#input::placeholder{color:#9a9d9f}
+#input{min-width:0}
+#input::placeholder{color:#9a9d9f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
 .send-btn{
   width:43px;height:43px;flex:0 0 43px;border-radius:50%;border:none;color:#fff;
   background:linear-gradient(145deg,var(--gold-2),var(--gold));display:grid;place-items:center;

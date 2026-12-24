@@ -163,11 +163,11 @@
     if (!staff || !staff.direct) return;
     if (state.activeDirect === id) {
       state.activeDirect = null;
-      els.input.placeholder = "تحدث إلى فريق عمل Creative Media";
+      els.input.placeholder = "اكتب طلبك…";
       toast("رجعت المحادثة للفريق كامل");
     } else {
       state.activeDirect = id;
-      els.input.placeholder = `تحدث مع ${staff.name}`;
+      els.input.placeholder = `اكتب ل${staff.name.split(" ")[0]}…`;
       toast(`المحادثة الآن مباشرة مع ${staff.name}`);
     }
     updateDirectUI();
@@ -478,7 +478,7 @@
     if (state.messages.length) persistCurrentChat();
     state.chatId = ""; state.conversationId = ""; state.messages = []; state.attachments = []; state.activeDirect = null;
     localStorage.removeItem(CONV_STORE); localStorage.removeItem(MSG_STORE); localStorage.removeItem("cm_team_active_chat");
-    els.input.placeholder = "تحدث إلى فريق عمل Creative Media";
+    els.input.placeholder = "اكتب طلبك…";
     const oldInner = els.messages.querySelector(".messages-inner"); if (oldInner) oldInner.innerHTML = "";
     showWelcome(); updateDirectUI(); renderStaff(); renderStatus(); autoResize(); els.input.focus();
     setStatus("working", true);
@@ -1105,10 +1105,17 @@
     throw lastErr || new Error("تعذر الحصول على رد من Groq.");
   }
   async function geminiCall(args) {
-    const forceGroq = localStorage.getItem("cm_force_provider") === "groq";
+    const forceGemini = localStorage.getItem("cm_force_provider") === "gemini";
     const gKey = getGeminiKey();
     const qKey = getGroqKey();
-    if (!forceGroq && gKey) {
+    if (qKey && !forceGemini && !(args.images && args.images.length)) {
+      try { return await groqCall(args); }
+      catch (e) {
+        if (gKey) return await geminiOnly(args);
+        throw e;
+      }
+    }
+    if (gKey) {
       try { return await geminiOnly(args); }
       catch (e) {
         if (qKey) return await groqCall({ system: args.system, history: args.history, userText: args.userText, temperature: args.temperature });
@@ -1117,6 +1124,164 @@
     }
     if (qKey) return await groqCall({ system: args.system, history: args.history, userText: args.userText, temperature: args.temperature });
     throw new Error("أضف مفتاح تشغيل للوكلاء.");
+  }
+
+  /* ---------- Streaming replies ---------- */
+  function makeBubbleWriter(bubbleEl) {
+    let full = "";
+    let pending = false;
+    function paint() {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(() => {
+        pending = false;
+        const bubble = bubbleEl.querySelector(".bubble");
+        if (!bubble || !full) return;
+        bubble.dataset.hasContent = "1";
+        bubble.innerHTML = `<div class="md">${renderMarkdown(full)}</div>`;
+        enhanceMarkdown(bubble, full);
+        scrollBottom(false);
+      });
+    }
+    return { push(t) { if (!t) return; full += t; paint(); }, get text() { return full; } };
+  }
+
+  async function groqStream(args, onChunk) {
+    const gk = getGroqKey();
+    if (!gk) throw new Error("no groq key");
+    const messages = [];
+    if (args.system) messages.push({ role: "system", content: args.system });
+    (args.history || []).forEach(m => { if (m && m.text) messages.push({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.text) }); });
+    messages.push({ role: "user", content: args.userText });
+    let lastErr = null;
+    for (const model of GROQ_MODELS) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => { try { ctrl.abort(); } catch {} }, 60000);
+      let text = "";
+      try {
+        const res = await fetch(GROQ_URL, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + gk }, body: JSON.stringify({ model, messages, temperature: args.temperature ?? 0.7, max_tokens: 4096, stream: true }), signal: ctrl.signal });
+        if (!res.ok) {
+          const raw = await res.text().catch(() => "");
+          clearTimeout(timer);
+          if (res.status === 429) { const e = new Error("quota429"); e.code = "quota429"; lastErr = e; continue; }
+          if (res.status === 401 || res.status === 403) { const e = new Error("مفتاح Groq غير صحيح."); e.code = "badkey"; throw e; }
+          let msg = raw; try { const jj = JSON.parse(raw); msg = (jj.error && jj.error.message) || raw; } catch {}
+          lastErr = new Error(msg || ("خطأ من Groq (" + res.status + ")")); continue;
+        }
+        if (!res.body) throw new Error("لا يوجد رد من الخدمة.");
+        const reader = res.body.getReader();
+        const dec = new TextDecoder("utf-8");
+        let buf = "";
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let idx;
+          while ((idx = buf.indexOf("\n")) !== -1) {
+            const line = buf.slice(0, idx).trim();
+            buf = buf.slice(idx + 1);
+            if (!line.startsWith("data:")) continue;
+            const data = line.slice(5).trim();
+            if (!data || data === "[DONE]") continue;
+            let j; try { j = JSON.parse(data); } catch { continue; }
+            const piece = (j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content) || "";
+            if (piece) { text += piece; onChunk(piece); }
+          }
+        }
+        clearTimeout(timer);
+        if (text.trim()) return text.trim();
+        lastErr = new Error("لم يصل رد من النموذج. حاول مرة أخرى."); continue;
+      } catch (e) {
+        clearTimeout(timer);
+        if (e && e.code) throw e;
+        if (text) throw e;
+        lastErr = new Error(/abort/i.test(String(e && e.name)) ? "الاتصال بطيء أو انقطع. تحقق من الشبكة ثم أعد المحاولة." : "تعذر الاتصال بخدمة Groq. تحقق من الشبكة ثم أعد المحاولة.");
+      }
+    }
+    throw lastErr || new Error("تعذر الحصول على رد من Groq.");
+  }
+
+  async function geminiStream(args, onChunk) {
+    const key = getGeminiKey();
+    if (!key) throw new Error("no gemini key");
+    const contents = [];
+    (args.history || []).forEach(m => { if (m && m.text) contents.push({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: String(m.text) }] }); });
+    const parts = [{ text: args.userText }];
+    (args.images || []).forEach(img => {
+      if (img && img.dataUrl) { const mm = /^data:([^;]+);base64,(.*)$/.exec(img.dataUrl); if (mm) parts.push({ inline_data: { mime_type: mm[1], data: mm[2] } }); }
+    });
+    contents.push({ role: "user", parts });
+    const body = { contents, generationConfig: { temperature: args.temperature ?? 0.7, maxOutputTokens: 4096 } };
+    if (args.system) body.systemInstruction = { parts: [{ text: args.system }] };
+    let lastErr = null;
+    for (const model of GEMINI_MODELS) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => { try { ctrl.abort(); } catch {} }, 60000);
+      let text = "";
+      try {
+        const res = await fetch(GEMINI_BASE + "/" + model + ":streamGenerateContent?alt=sse", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body), signal: ctrl.signal });
+        if (!res.ok) {
+          const raw = await res.text().catch(() => "");
+          clearTimeout(timer);
+          let msg = raw; try { const jj = JSON.parse(raw); msg = (jj.error && jj.error.message) || raw; } catch {}
+          if (res.status === 400 || res.status === 401 || res.status === 403) { const e = new Error("مفتاح Gemini غير صحيح أو غير مفعّل."); e.code = "badkey"; throw e; }
+          if (res.status === 429) { const e = new Error("quota429"); e.code = "quota429"; lastErr = e; continue; }
+          lastErr = new Error(msg || ("خطأ من Gemini (" + res.status + ")")); continue;
+        }
+        const reader = res.body.getReader();
+        const dec = new TextDecoder("utf-8");
+        let buf = "";
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let idx;
+          while ((idx = buf.indexOf("\n")) !== -1) {
+            const line = buf.slice(0, idx).trim();
+            buf = buf.slice(idx + 1);
+            if (!line.startsWith("data:")) continue;
+            const data = line.slice(5).trim();
+            if (!data || data === "[DONE]") continue;
+            let j; try { j = JSON.parse(data); } catch { continue; }
+            const cand = j.candidates && j.candidates[0];
+            const piece = cand && cand.content && cand.content.parts ? cand.content.parts.map(p => p.text || "").join("") : "";
+            if (piece) { text += piece; onChunk(piece); }
+          }
+        }
+        clearTimeout(timer);
+        if (text.trim()) return text.trim();
+        lastErr = new Error("لم يصل رد من النموذج. حاول مرة أخرى."); continue;
+      } catch (e) {
+        clearTimeout(timer);
+        if (e && e.code) throw e;
+        if (text) throw e;
+        lastErr = new Error(/abort/i.test(String(e && e.name)) ? "الاتصال بطيء أو انقطع. تحقق من الشبكة ثم أعد المحاولة." : "تعذر الاتصال بخدمة Gemini. تحقق من الشبكة ثم أعد المحاولة.");
+      }
+    }
+    throw lastErr || new Error("تعذر الحصول على رد من Gemini.");
+  }
+
+  async function streamReply(args, bubbleEl) {
+    const writer = makeBubbleWriter(bubbleEl);
+    const onChunk = (t) => writer.push(t);
+    const gKey = getGeminiKey();
+    const qKey = getGroqKey();
+    const wantGeminiFirst = !!(args.images && args.images.length) || localStorage.getItem("cm_force_provider") === "gemini";
+    const tryGroq = async () => { if (!qKey) throw new Error("no groq key"); return await groqStream(args, onChunk); };
+    const tryGemini = async () => { if (!gKey) throw new Error("no gemini key"); return await geminiStream(args, onChunk); };
+    try {
+      if (wantGeminiFirst) {
+        try { return await tryGemini(); }
+        catch (e) { if (writer.text) throw e; if (!qKey) throw e; return await tryGroq(); }
+      }
+      try { return await tryGroq(); }
+      catch (e) { if (writer.text) throw e; if (!gKey) throw e; return await tryGemini(); }
+    } catch (e) {
+      if (writer.text) throw e;
+      const text = await geminiCall(args);
+      writer.push(text);
+      return text;
+    }
   }
     const ROUTER_PROMPT = "أنت موزّع طلبات فريق كريتيف ميديا. حوّل الطلب للموظف الأقدر على تنفيذه فعلياً حسب قدراته:\n- strategy (سالم العزي): الخطط، الحملات، العروض والأسعار، ردود العملاء، الاستشارات، التقارير. لا يبني ولا ينشر.\n- content (هدى الشامي): نصوص المنشورات والإعلانات والسكربتات والرسائل النصية. لا تصاميم ولا نشر.\n- design (ياسر المقطري): البوسترات والصور والهوية البصرية والفيديو والموشن، توليد الصور وتعديلها.\n- publish (منى الحكيمي): جداول النشر، اختيار المنصات والتوقيت، إدارة صفحات التواصل.\n- tech (فؤاد الحداد): بناء المواقع والصفحات والتطبيقات والأنظمة والأكواد والأتمتة وأي طلب HTML/برمجة.\n- internal (نجيب الشيباني): المهام الداخلية، تنظيم الفريق، متابعة العملاء، التقارير الدورية.\n- hyv (انتصار معياد): المواعيد، التذكيرات، الحجوزات، الرسائل والمتابعات الشخصية.\n- ship (بشير العمراني): التنفيذ الفعلي عبر Ship عندما يطلب العميل تنفيذاً صريحاً يحتاج أدوات (بناء شيء ونشره، إرسال، توليد ملف/صورة جاهزة) ولا يحدد موظفاً.\nقاعدة: صفحة ويب أو موقع أو أداة أو كود = tech ولو ذُكر التصميم. صورة أو بوستر = design ولو ذُكرت الحملة. إذا طلب العميل موظفاً بالاسم استخدمه هو.\nأجب بكلمة واحدة فقط: معرف القسم بالإنجليزي دون أي شرح.";
   function getGeminiKey() { return ((CFG.geminiKey || "") + "").trim() || (localStorage.getItem("cm_gemini_key") || "").trim(); }
@@ -1224,6 +1389,26 @@
   async function runDirectTeam({ query, directStaff, bubbleEl, files }) {
     const history = getHistoricalContext(6);
     const images = (files || []).filter(f => f && f.dataUrl);
+    if (directStaff) {
+      const specPrompt = await fetchPromptFile("spec_" + directStaff.id);
+      const kb2 = await fetchKB();
+      const specUser = "قاعدة معرفة كريتيف ميديا:\n" + kb2 + "\n\n" + query + filesNote(files);
+      const text = await streamReply({ system: specPrompt, history, userText: specUser, images, temperature: 0.7 }, bubbleEl);
+      let dispatchNote = "";
+      if (wantsExecution(query) && directStaff.id !== "intake" && directStaff.id !== "review") {
+        try {
+          const prof = getClientProfile();
+          const cleanReq = query.replace(/^\[ملف العميل:[^\n]*\]\n/, "").replace(/^\[طلب مباشر:[^\n]*\]\n/, "");
+          const res = await fetch(SHIP_HOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: "طلب تنفيذ — " + directStaff.short, role: directStaff.id, staff: directStaff.name, request: cleanReq.replace(/^طلب العميل:\s*/, ""), brief: "طلب مباشر من العميل إلى " + directStaff.name + ".", plan: text, final: text, client: prof && prof.name ? prof.name : "" }) });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          dispatchNote = "\n\n---\n✅ " + directStaff.name + " رفع الطلب للتنفيذ الفعلي عبر Ship، ويصلك الناتج على تيليجرام.";
+        } catch (e) {
+          dispatchNote = "\n\n---\n⚠️ تعذر رفع الطلب للتنفيذ الآن. حاول مرة أخرى بعد قليل.";
+        }
+      }
+      finalizeAssistantMessage(bubbleEl, text + dispatchNote, directStaff);
+      return { text: text + dispatchNote, staff: directStaff.id };
+    }
     let brief = query;
     if (!directStaff) {
       const intakePrompt = await fetchPromptFile("intake");
@@ -2068,7 +2253,7 @@
     els.newChatBtn.addEventListener("click", startNewChat);
     if (els.directBack) els.directBack.addEventListener("click", () => {
       state.activeDirect = null;
-      els.input.placeholder = "تحدث إلى فريق عمل Creative Media";
+      els.input.placeholder = "اكتب طلبك…";
       updateDirectUI();
       renderStaff();
       els.input.focus();
@@ -2121,7 +2306,7 @@
     els.input.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && state.activeDirect) {
         state.activeDirect = null;
-        els.input.placeholder = "تحدث إلى فريق عمل Creative Media";
+        els.input.placeholder = "اكتب طلبك…";
         updateDirectUI();
         renderStaff();
       }
