@@ -36,7 +36,7 @@
   .print[disabled]{background:#e6e1d6;color:#8b8576;cursor:not-allowed}
   .foot{text-align:center;font-size:11.5px;color:#68717f;margin-top:18px}
   .empty{text-align:center;padding:30px 10px;color:#68717f}
-  @media print{.actions,.top,.note,.foot{display:none}.card{box-shadow:none;border:none}.content{max-height:none}.preview{border:none;background:#fff}.preview.unpaid .content{max-height:none}}
+  @media print{.actions,.top,.note,.foot{display:none}.card{box-shadow:none;border:none}.content{max-height:none}.preview{border:none;background:#fff}.preview.unpaid .content{max-height:none}.preview.unpaid .wm{opacity:.28}}
 </style>
 </head>
 <body>
@@ -75,9 +75,23 @@
     const line=("مسودة — Creative Media — "+clientName+" • ");
     for(let r=0;r<14;r++){ wm+='<span>'+esc(line.repeat(4))+'</span>'; }
   }
+  if(!paid){
+    try{
+      document.addEventListener("contextmenu", e => e.preventDefault());
+      document.addEventListener("selectstart", e => e.preventDefault());
+      document.addEventListener("copy", e => e.preventDefault());
+      document.addEventListener("cut", e => e.preventDefault());
+      document.addEventListener("dragstart", e => e.preventDefault());
+      document.addEventListener("keydown", e => {
+        const k = (e.key || "").toLowerCase();
+        if ((e.ctrlKey || e.metaKey) && ["p","s","u","c","x","a"].includes(k)) { e.preventDefault(); return false; }
+        if (k === "f12" || ((e.ctrlKey || e.metaKey) && e.shiftKey && ["i","j","c"].includes(k))) { e.preventDefault(); return false; }
+      });
+    }catch(e){}
+  }
   const payNote = paid
     ? '<div class="note paid">✓ <b>مدفوع — نسخة نهائية.</b> يمكنكم اعتماد العرض أو طباعته. شكراً لثقتكم بـ Creative Media.</div>'
-    : '<div class="note unpaid">هذه <b>معاينة مسودة</b> عليها علامة مائية. الملف النهائي بدون علامة مائية يُسلّم فقط بعد تأكيد استلام الدفع على <b>773201030</b> (جاهز / ون كاش / جوالي) مع إرسال صورة الوصل.</div>';
+    : '<div class="note unpaid">هذه <b>معاينة مسودة</b> تُعرض داخل التطبيق فقط ولا يمكن تحميلها أو طباعتها، وعليها علامة مائية. الملف النهائي بدون علامة مائية يُسلّم بعد تأكيد استلام الدفع على <b>773201030</b> (جاهز / ون كاش / جوالي) مع إرسال صورة الوصل.</div>';
   const printBtn = paid
     ? '<button type="button" class="print" onclick="window.print()">طباعة / حفظ PDF</button>'
     : '<button type="button" class="print" disabled title="يُفتح بعد تأكيد الدفع">🔒 الطباعة والتحميل بعد الدفع</button>';
