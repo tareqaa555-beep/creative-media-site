@@ -50,7 +50,7 @@
     composer: $("#composer"),
     input: $("#input"),
     sendBtn: $("#sendBtn"),
-    attachBtn: $("#attachBtn"),
+    attachBtn: $("#attachBtn"), pasteBtn: $("#pasteBtn"),
     fileInput: $("#fileInput"),
     attachments: $("#attachments"),
     newChatBtn: $("#newChatBtn"),
@@ -569,6 +569,12 @@
     toast("اختر «حفظ كـ PDF» من نافذة الطباعة");
   }
 
+  function downloadWord(rawText, staff) {
+    const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>Creative Media</title><style>body{font-family:'Tajawal','Segoe UI',Tahoma,sans-serif;color:#162335;line-height:1.8;direction:rtl}h1,h2,h3{color:#12243b}pre{background:#f1ede4;padding:10px;border-radius:8px;direction:ltr;text-align:left}footer{margin-top:24px;border-top:2px solid #b98a2e;padding-top:8px;font-size:11px;color:#68717f;text-align:center}</style></head><body>${renderMarkdown(rawText)}<footer>Creative Media | ${escapeHtml(staff ? staff.name : "فريق العمل")} · واتساب 773201030</footer></body></html>`;
+    downloadBlob(new Blob([html], { type: "application/msword;charset=utf-8" }), `creative-media-${staff ? staff.id : "reply"}-${new Date().toISOString().slice(0, 10)}.doc`);
+    toast("تم تحميل الملف بصيغة Word");
+  }
+
   function getTasks() { return readJSON(TASKS_STORE, []); }
   function saveTasks(t) { saveJSON(TASKS_STORE, t.slice(0, 200)); }
   function renderTasks() {
@@ -758,6 +764,8 @@
       <button type="button" class="msg-action" data-speak>استمع للرد</button>
       <button type="button" class="msg-action" data-download>تحميل ملف</button>
       <button type="button" class="msg-action" data-pdf>PDF</button>
+      <button type="button" class="msg-action" data-word>تحويل Word</button>
+      <button type="button" class="msg-action" data-copy-sel>نسخ المحدد</button>
       <button type="button" class="msg-action" data-approve>رابط الموافقة</button>`;
     actions.querySelector("[data-copy]").addEventListener("click", async () => {
       await copyText(rawText);
@@ -774,6 +782,13 @@
       toast("تم تحميل الرد");
     });
     actions.querySelector("[data-pdf]").addEventListener("click", () => exportPDF(rawText, staff));
+    actions.querySelector("[data-word]").addEventListener("click", () => downloadWord(rawText, staff));
+    actions.querySelector("[data-copy-sel]").addEventListener("click", async () => {
+      const sel = window.getSelection ? window.getSelection().toString().trim() : "";
+      if (!sel) { toast("ظلّل جزءاً من النص أولاً ثم اضغط نسخ المحدد"); return; }
+      await copyText(sel);
+      toast("تم نسخ النص المحدد");
+    });
     actions.querySelector("[data-approve]").addEventListener("click", () => {
       const url = buildApprovalLink(rawText, staff);
       copyText(url).then(() => toast("تم نسخ رابط الموافقة، أرسله للعميل")).catch(() => window.open(url, "_blank"));
@@ -1700,6 +1715,30 @@
     if (els.docsPrint) els.docsPrint.addEventListener("click", printDoc);
     if (els.docsModal) els.docsModal.addEventListener("click", (e) => { if (e.target === els.docsModal) closeDocs(); });
 
+    // Bottom navigation
+    const bnChat = $("#bnChat"), bnLibrary = $("#bnLibrary"), bnTasks = $("#bnTasks"), bnAdmin = $("#bnAdmin"), bnMore = $("#bnMore"), moreSheet = $("#moreSheet"), moreClose = $("#moreClose");
+    const setBn = (id) => document.querySelectorAll(".bn-item").forEach(b => b.classList.toggle("active", b.id === id));
+    if (bnChat) bnChat.addEventListener("click", () => { setBn("bnChat"); ["chatsModal","libraryModal","calendarModal","adminModal","clientModal","settingsModal","quickModal","imageModal","templatesModal","docsModal","widgetModal"].forEach(m => { const el = document.getElementById(m); if (el) el.classList.add("hidden"); }); if (moreSheet) moreSheet.classList.add("hidden"); els.input.focus(); });
+    if (bnLibrary) bnLibrary.addEventListener("click", () => { setBn("bnLibrary"); openLibrary(); });
+    if (bnTasks) bnTasks.addEventListener("click", () => { setBn("bnTasks"); openCalendar(); });
+    if (bnAdmin) bnAdmin.addEventListener("click", () => { setBn("bnAdmin"); openAdmin(); });
+    if (bnMore) bnMore.addEventListener("click", () => { setBn("bnMore"); if (moreSheet) moreSheet.classList.toggle("hidden"); });
+    if (moreClose) moreClose.addEventListener("click", () => { moreSheet.classList.add("hidden"); setBn("bnChat"); });
+    if (moreSheet) {
+      moreSheet.addEventListener("click", (e) => { if (e.target === moreSheet) { moreSheet.classList.add("hidden"); setBn("bnChat"); } });
+      moreSheet.querySelectorAll("[data-more]").forEach(b => b.addEventListener("click", () => {
+        const act = b.dataset.more; moreSheet.classList.add("hidden"); setBn("bnChat");
+        if (act === "chats") openChats();
+        else if (act === "quick") openQuick();
+        else if (act === "image") openImage("");
+        else if (act === "templates") openTemplates();
+        else if (act === "docs") openDocs();
+        else if (act === "profile") openClient();
+        else if (act === "widget") openWidget();
+        else if (act === "settings") openSettings();
+      }));
+    }
+
     // Widget mode hides sidebar for embed
     if (/[?&]widget=1/.test(location.search)) document.body.classList.add("widget-mode");
 
@@ -1743,6 +1782,17 @@
     els.attachBtn.addEventListener("click", () => {
       if (!getKey()) { openSettings(); toast("أضف مفتاح Dify API أولاً"); return; }
       els.fileInput.click();
+    });
+    if (els.pasteBtn) els.pasteBtn.addEventListener("click", async () => {
+      try {
+        const txt = await navigator.clipboard.readText();
+        if (!txt) { toast("الحافظة فارغة"); return; }
+        const start = typeof els.input.selectionStart === "number" ? els.input.selectionStart : els.input.value.length;
+        const end = typeof els.input.selectionEnd === "number" ? els.input.selectionEnd : start;
+        els.input.value = els.input.value.slice(0, start) + txt + els.input.value.slice(end);
+        autoResize(); els.input.focus();
+        toast("تم اللصق");
+      } catch { toast("المتصفح منع القراءة من الحافظة، اضغط مطولاً في الحقل واختر لصق"); }
     });
     els.fileInput.addEventListener("change", async () => {
       const files = Array.from(els.fileInput.files || []);
