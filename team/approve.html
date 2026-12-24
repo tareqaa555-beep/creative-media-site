@@ -15,17 +15,28 @@
   .card{background:#fff;border:1px solid #e8e1d5;border-radius:20px;box-shadow:0 12px 30px rgba(18,36,59,.08);padding:20px 18px}
   .meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
   .chip{background:#fbf7ec;border:1px solid #eadfc8;border-radius:999px;padding:4px 11px;font-size:12px;color:#12243b}
+  .chip.paid{background:#e8f6ee;border-color:#bfe4cf;color:#1f7a4d;font-weight:700}
+  .chip.unpaid{background:#fff4dd;border-color:#f0d59a;color:#8a5a00;font-weight:700}
   h1{font-size:19px;margin:0 0 6px;color:#12243b}
   .sub{font-size:12.5px;color:#68717f;margin:0 0 16px}
-  .content{white-space:pre-wrap;font-size:14.5px;background:#fbf9f4;border:1px solid #efe8db;border-radius:14px;padding:14px;max-height:60vh;overflow:auto}
+  .preview{position:relative;border-radius:14px;overflow:hidden;border:1px solid #efe8db;background:#fbf9f4}
+  .content{white-space:pre-wrap;font-size:14.5px;padding:14px;max-height:60vh;overflow:auto;border:0;background:transparent}
+  .preview.unpaid .content{user-select:none;-webkit-user-select:none}
+  .preview.unpaid .wm{position:absolute;inset:-40%;display:flex;flex-direction:column;justify-content:center;gap:54px;transform:rotate(-24deg);pointer-events:none;opacity:.2;user-select:none;z-index:3}
+  .preview.unpaid .wm span{font-size:18px;font-weight:800;color:#b98a2e;white-space:nowrap;letter-spacing:1px;text-align:center}
+  .note{margin-top:12px;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.8}
+  .note.unpaid{background:#fff8e8;border:1px solid #f0d59a;color:#6d4a00}
+  .note.paid{background:#e8f6ee;border:1px solid #bfe4cf;color:#1f5a3c}
+  .note b{color:#12243b}
   .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
   .actions a,.actions button{flex:1;min-width:150px;text-align:center;border-radius:14px;padding:13px 14px;font-size:14px;font-weight:700;font-family:inherit;text-decoration:none;cursor:pointer;border:none}
   .ok{background:#1f7a4d;color:#fff}
   .edit{background:#fff;color:#12243b;border:1.5px solid #b98a2e !important}
   .print{background:#12243b;color:#fff}
+  .print[disabled]{background:#e6e1d6;color:#8b8576;cursor:not-allowed}
   .foot{text-align:center;font-size:11.5px;color:#68717f;margin-top:18px}
   .empty{text-align:center;padding:30px 10px;color:#68717f}
-  @media print{.actions,.top{display:none}.card{box-shadow:none;border:none}.content{max-height:none}}
+  @media print{.actions,.top,.note,.foot{display:none}.card{box-shadow:none;border:none}.content{max-height:none}.preview{border:none;background:#fff}.preview.unpaid .content{max-height:none}}
 </style>
 </head>
 <body>
@@ -53,16 +64,32 @@
     card.innerHTML='<div class="empty">هذا الرابط غير صالح أو انتهت صلاحيته.<br>اطلب من فريق Creative Media رابط موافقة جديد.</div>';
     return;
   }
+  const paid = data.paid === true;
+  const clientName = data.c || "العميل";
   const owner="967773201030";
-  const okMsg="مرحباً Creative Media، أنا "+(data.c||"العميل")+"، تمت موافقتي على العرض المقدم من "+(data.s||"الفريق")+". نرجو المتابعة.";
-  const editMsg="مرحباً Creative Media، أنا "+(data.c||"العميل")+". عندي ملاحظات/تعديل على العرض المقدم من "+(data.s||"الفريق")+":\n";
-  card.innerHTML='<div class="meta"><span class="chip">العميل: '+esc(data.c||"")+'</span><span class="chip">مقدم العرض: '+esc(data.s||"")+'</span></div>'+
-    '<h1>عرض بانتظار موافقتكم</h1><p class="sub">اقرأوا العرض جيداً ثم اضغطوا اعتماد للمتابعة أو طلب تعديل.</p>'+
-    '<div class="content" id="content">'+esc(data.t)+'</div>'+
+  const okMsg="مرحباً Creative Media، أنا "+clientName+"، تمت موافقتي على العرض المقدم من "+(data.s||"الفريق")+". نرجو المتابعة.";
+  const editMsg="مرحباً Creative Media، أنا "+clientName+". عندي ملاحظات/تعديل على العرض المقدم من "+(data.s||"الفريق")+":\n";
+  const wmRows="";
+  let wm="";
+  if(!paid){
+    const line=("مسودة — Creative Media — "+clientName+" • ");
+    for(let r=0;r<14;r++){ wm+='<span>'+esc(line.repeat(4))+'</span>'; }
+  }
+  const payNote = paid
+    ? '<div class="note paid">✓ <b>مدفوع — نسخة نهائية.</b> يمكنكم اعتماد العرض أو طباعته. شكراً لثقتكم بـ Creative Media.</div>'
+    : '<div class="note unpaid">هذه <b>معاينة مسودة</b> عليها علامة مائية. الملف النهائي بدون علامة مائية يُسلّم فقط بعد تأكيد استلام الدفع على <b>773201030</b> (جاهز / ون كاش / جوالي) مع إرسال صورة الوصل.</div>';
+  const printBtn = paid
+    ? '<button type="button" class="print" onclick="window.print()">طباعة / حفظ PDF</button>'
+    : '<button type="button" class="print" disabled title="يُفتح بعد تأكيد الدفع">🔒 الطباعة والتحميل بعد الدفع</button>';
+  card.innerHTML='<div class="meta"><span class="chip">العميل: '+esc(clientName)+'</span><span class="chip">مقدم العرض: '+esc(data.s||"")+'</span>'+
+    (paid ? '<span class="chip paid">مدفوع ✓ نسخة نهائية</span>' : '<span class="chip unpaid">مسودة — غير مدفوع</span>')+'</div>'+
+    '<h1>'+(paid ? 'العرض النهائي' : 'عرض بانتظار موافقتكم')+'</h1><p class="sub">'+(paid ? 'راجعوا العرض ثم اضغطوا اعتماد للمتابعة أو طلب تعديل.' : 'اقرأوا المعاينة جيداً ثم اضغطوا اعتماد للمتابعة أو طلب تعديل.')+'</p>'+
+    '<div class="preview '+(paid ? 'paid' : 'unpaid')+'"><div class="content" id="content">'+esc(data.t)+'</div>'+(paid ? '' : '<div class="wm" aria-hidden="true">'+wm+'</div>')+'</div>'+
+    payNote+
     '<div class="actions">'+
       '<a class="ok" target="_blank" rel="noopener" href="https://wa.me/'+owner+'?text='+encodeURIComponent(okMsg)+'">✓ اعتماد العرض</a>'+
       '<a class="edit" target="_blank" rel="noopener" href="https://wa.me/'+owner+'?text='+encodeURIComponent(editMsg)+'">✎ طلب تعديل</a>'+
-      '<button type="button" class="print" onclick="window.print()">طباعة / حفظ PDF</button>'+
+      printBtn+
     '</div>';
 })();
 </script>
