@@ -1,10 +1,10 @@
-const CACHE = "cm-team-v14";
+const CACHE = "cm-team-v15";
 const ASSETS = [
   "./",
   "./index.html",
-  "./team.css?v=14",
-  "./team.js?v=14",
-  "./config.js?v=14",
+  "./team.css?v=15",
+  "./team.js?v=15",
+  "./config.js?v=15",
   "./approve.html?v=11",
   "./widget.js",
   "./manifest.webmanifest",
