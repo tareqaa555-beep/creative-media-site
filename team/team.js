@@ -1188,7 +1188,7 @@
         let msg = raw;
         try { const jj = JSON.parse(raw); msg = (jj.error && jj.error.message) || raw; } catch {}
         if (res.status === 400 || res.status === 401 || res.status === 403) { const e = new Error("مفتاح Gemini غير صحيح أو غير مفعّل."); e.code = "badkey"; throw e; }
-        if (res.status === 429) { const e = new Error("quota429"); e.code = "quota429"; lastErr = e; break; }
+        if (res.status === 429) { const e = new Error("quota429"); e.code = "quota429"; lastErr = e; continue; }
         lastErr = new Error(msg || ("خطأ من Gemini (" + res.status + ")"));
         continue;
       } catch (e) {
