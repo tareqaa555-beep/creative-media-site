@@ -1087,7 +1087,7 @@
         if (res.ok) { const j = await res.json(); const t = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || ""; if (t.trim()) return t.trim(); continue; }
         const raw = await res.text().catch(() => "");
         let msg = raw; try { const jj = JSON.parse(raw); msg = (jj.error && jj.error.message) || raw; } catch {}
-        if (res.status === 429) { const e = new Error("quota429"); e.code = "quota429"; lastErr = e; break; }
+        if (res.status === 429) { const e = new Error("quota429"); e.code = "quota429"; lastErr = e; continue; }
         if (res.status === 401 || res.status === 403) { const e = new Error("مفتاح Groq غير صحيح."); e.code = "badkey"; throw e; }
         lastErr = new Error(msg || ("خطأ من Groq (" + res.status + ")"));
         continue;
