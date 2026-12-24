@@ -296,6 +296,7 @@
       els.input.value = "مرحباً " + (p.name || "") + " 👋 نحن من فريق Creative Media، سعداء بتواصلكم معنا. جاهزين نخدمكم بأفضل صورة، تحب نبدأ بمناقشة فكرتكم؟";
       autoResize();
     }
+    saveClientProject();
     touchLead();
     closeClient();
     toast("تم حفظ ملف العميل، الفريق سيستخدمه تلقائياً");
@@ -323,41 +324,95 @@
       .replace(/^[*-]\s+/gm, "• ")
       .trim();
   }
-  function sendWhatsApp(text) {
+  function sendWhatsApp(text, phoneOverride) {
     const p = getClientProfile();
-    const phone = String(p.phone || "").replace(/[^0-9]/g, "");
+    const phone = String(phoneOverride || p.phone || "").replace(/[^0-9]/g, "");
     const url = "https://wa.me/" + phone + "?text=" + encodeURIComponent(plainForWhatsApp(text));
     window.open(url, "_blank", "noopener");
   }
 
-  function autoSaveLibrary(text, staff) {
-    if (!text || !text.trim()) return;
-    const lib = readJSON(LIB_STORE, []);
-    const clean = String(text).replace(/[#*`>_]/g, "").trim();
-    const title = (clean.split("\n").find(l => l.trim()) || "رد").trim().slice(0, 70);
-    lib.unshift({ id: "l-" + Date.now(), title, text, staff: staff ? staff.name : "الفريق", staffId: staff ? staff.id : "", at: Date.now() });
-    if (lib.length > 40) lib.length = 40;
-    saveJSON(LIB_STORE, lib);
+  function buildClientProject() {
+    const p = getClientProfile();
+    const name = String(p.name || "").trim();
+    const phone = String(p.phone || "").trim();
+    if (!name && !phone) return null;
+    const key = phone || name;
+    const allChats = loadChats();
+    const chats = allChats.filter(c => (name && c.client === name) || allChats.length === 1);
+    const outputs = [];
+    chats.forEach(c => (c.messages || []).forEach(m => { if (m.role === "assistant" && m.text) outputs.push({ text: m.text, staff: m.staff || "", at: m.at || c.updatedAt || c.createdAt || 0 }); }));
+    if (!outputs.length) state.messages.forEach(m => { if (m.role === "assistant" && m.text) outputs.push({ text: m.text, staff: m.staff || "", at: m.at || Date.now() }); });
+    const invoices = (readJSON(INVOICE_STORE, []) || []).filter(inv => inv.client && (inv.client === name || inv.client === phone));
+    const allAcc = getAllAccounts();
+    const accounts = allAcc[key] || allAcc[phone] || allAcc[name] || {};
+    const tasks = getTasks().filter(t => name && ((t.title || "").includes(name) || (t.note || "").includes(name)));
+    const leads = getLeads().filter(l => (phone && l.phone === phone) || (name && l.name === name));
+    return { id: "project:" + key, type: "project", name: name || phone, phone, profile: { ...p }, chats: chats.map(c => ({ id: c.id, title: c.title || "", client: c.client || "", updatedAt: c.updatedAt || 0, status: c.status || "" })), outputs, invoices, accounts, tasks, lead: leads[0] || null, status: state.status, at: Date.now(), updatedAt: Date.now() };
+  }
+  function saveClientProject() {
+    const pr = buildClientProject();
+    if (!pr) return;
+    const lib = readJSON(LIB_STORE, []).filter(x => x && x.type === "project" && x.id !== pr.id);
+    lib.unshift(pr);
+    saveJSON(LIB_STORE, lib.slice(0, 30));
+  }
+  function projectSummaryText(pr) {
+    const p = pr.profile || {};
+    const lines = [];
+    lines.push("مشروع العميل: " + (pr.name || ""));
+    if (pr.phone) lines.push("واتساب: " + pr.phone);
+    if (p.colors) lines.push("الألوان المفضلة: " + p.colors);
+    if (p.audience) lines.push("الجمهور المستهدف: " + p.audience);
+    if (p.notes) lines.push("ملاحظات: " + p.notes);
+    if (Number(p.deal || 0) || Number(p.paid || 0)) lines.push("الاتفاق: " + Number(p.deal || 0).toLocaleString("ar-YE") + " ريال · المدفوع: " + Number(p.paid || 0).toLocaleString("ar-YE") + " ريال");
+    const accLinks = [["موقع", pr.accounts && pr.accounts.website], ["فيسبوك", pr.accounts && pr.accounts.facebook], ["إنستغرام", pr.accounts && pr.accounts.instagram], ["تيك توك", pr.accounts && pr.accounts.tiktok], ["تلغرام", pr.accounts && pr.accounts.telegram], ["واتساب", pr.accounts && pr.accounts.whatsapp]].filter(x => x[1]);
+    if (accLinks.length) lines.push("حسابات التواصل: " + accLinks.map(x => x[0] + " " + x[1]).join(" · "));
+    if ((pr.invoices || []).length) lines.push("الفواتير: " + pr.invoices.map(i => (i.type === "contract" ? "اتفاقية " : "فاتورة ") + (i.id || "") + (i.amount ? " بمبلغ " + Number(i.amount).toLocaleString("ar-YE") + " ريال" : "")).join(" · "));
+    if ((pr.tasks || []).length) lines.push("المهام: " + pr.tasks.map(t => (t.done ? "✓ " : "• ") + t.title).join(" · "));
+    if ((pr.outputs || []).length) {
+      lines.push("");
+      lines.push("مخرجات العمل (" + pr.outputs.length + "):");
+      pr.outputs.forEach((o, i) => { lines.push(""); lines.push("[" + (i + 1) + "] " + o.text); });
+    }
+    return lines.join("\n");
+  }
+  function projectHTML(pr) {
+    const p = pr.profile || {};
+    const esc = (v) => String(v || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const outs = (pr.outputs || []).map((o, i) => "<h3>مخرج " + (i + 1) + (o.staff ? " — " + esc((byId[o.staff] && byId[o.staff].name) || o.staff) : "") + "</h3><pre>" + esc(o.text) + "</pre>").join("");
+    const inv = (pr.invoices || []).map(i => "<li>" + esc((i.type === "contract" ? "اتفاقية" : "فاتورة") + " " + (i.id || "") + (i.amount ? " — " + Number(i.amount).toLocaleString("ar-YE") + " ريال" : "")) + "</li>").join("");
+    const tsk = (pr.tasks || []).map(t => "<li>" + (t.done ? "✓ " : "• ") + esc(t.title) + (t.date ? " (" + esc(t.date) + ")" : "") + "</li>").join("");
+    const acc = [["موقع", pr.accounts && pr.accounts.website], ["فيسبوك", pr.accounts && pr.accounts.facebook], ["إنستغرام", pr.accounts && pr.accounts.instagram], ["تيك توك", pr.accounts && pr.accounts.tiktok], ["تلغرام", pr.accounts && pr.accounts.telegram], ["واتساب", pr.accounts && pr.accounts.whatsapp]].filter(x => x[1]).map(x => "<li>" + x[0] + ": " + esc(x[1]) + "</li>").join("");
+    return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(pr.name)} — مشروع Creative Media</title><style>body{font-family:'Tajawal','Segoe UI',Tahoma,sans-serif;color:#162335;line-height:1.9;direction:rtl;max-width:820px;margin:24px auto;padding:0 16px}h1,h2,h3{color:#12243b}pre{white-space:pre-wrap;background:#f7f3ea;padding:12px;border-radius:10px;font-family:inherit}footer{margin-top:24px;border-top:2px solid #b98a2e;padding-top:8px;font-size:11px;color:#68717f;text-align:center}</style></head><body><h1>مشروع العميل: ${esc(pr.name)}</h1>${pr.phone ? "<p>واتساب: " + esc(pr.phone) + "</p>" : ""}<h2>ملف العميل</h2><ul>${p.colors ? "<li>الألوان: " + esc(p.colors) + "</li>" : ""}${p.audience ? "<li>الجمهور: " + esc(p.audience) + "</li>" : ""}${p.notes ? "<li>ملاحظات: " + esc(p.notes) + "</li>" : ""}${Number(p.deal || 0) || Number(p.paid || 0) ? "<li>الاتفاق: " + Number(p.deal || 0).toLocaleString("ar-YE") + " ريال · المدفوع: " + Number(p.paid || 0).toLocaleString("ar-YE") + " ريال</li>" : ""}</ul>${acc ? "<h2>حسابات التواصل</h2><ul>" + acc + "</ul>" : ""}${inv ? "<h2>الفواتير</h2><ul>" + inv + "</ul>" : ""}${tsk ? "<h2>المهام</h2><ul>" + tsk + "</ul>" : ""}<h2>مخرجات العمل</h2>${outs || "<p>لا مخرجات بعد</p>"}<footer>Creative Media · كريتيف ميديا</footer></body></html>`;
+  }
+  function renderProjectDetail(pr) {
+    els.libraryList.innerHTML = `<button type="button" class="chip" id="libBack" style="margin-bottom:10px">→ رجوع لمشاريع العملاء</button>
+      <div class="library-item"><div class="library-item-head"><span class="library-item-title">${escapeHtml(pr.name || "")}</span><span class="library-item-meta">${escapeHtml(pr.phone || "")}</span></div><div class="library-item-text" style="white-space:pre-wrap">${escapeHtml(projectSummaryText(pr).slice(0, 2500))}</div></div>`;
+    const back = document.getElementById("libBack"); if (back) back.addEventListener("click", renderLibrary);
   }
   function renderLibrary() {
-    const lib = readJSON(LIB_STORE, []);
+    const lib = (readJSON(LIB_STORE, []) || []).filter(x => x && x.type === "project").sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     if (!lib.length) {
-      els.libraryList.innerHTML = `<div class="library-empty">ما فيه ملفات محفوظة بعد. أول ما يرد الفريق على طلبك يُحفظ الرد هنا تلقائياً.</div>`;
+      els.libraryList.innerHTML = `<div class="library-empty">ما فيه مشاريع عملاء بعد. أول ما تحفظ ملف العميل أو يرد الفريق على طلبه يُحفظ مشروعه هنا كاملاً: بياناته ومحادثاته ومخرجاته ومهامه وفواتيره.</div>`;
       return;
     }
     els.libraryList.innerHTML = lib.map(item => {
-      const d = new Date(item.at || Date.now());
+      const d = new Date(item.updatedAt || item.at || Date.now());
       const date = d.toLocaleDateString("ar-YE", { day: "numeric", month: "short" });
+      const nOut = (item.outputs || []).length;
+      const deal = Number((item.profile || {}).deal || 0), paid = Number((item.profile || {}).paid || 0);
+      const parts = [item.phone, nOut + " مخرج", (item.invoices || []).length ? (item.invoices || []).length + " فاتورة" : "", deal || paid ? "المتبقي " + Math.max(0, deal - paid).toLocaleString("ar-YE") + " ريال" : "", date].filter(Boolean);
       return `<div class="library-item" data-id="${escapeHtml(item.id)}">
         <div class="library-item-head">
-          <span class="library-item-title">${escapeHtml(item.title || "رد")}</span>
-          <span class="library-item-meta">${escapeHtml(item.staff || "الفريق")} · ${escapeHtml(date)}</span>
+          <span class="library-item-title">${escapeHtml(item.name || "عميل")}</span>
+          <span class="library-item-meta">${escapeHtml(parts.join(" · "))}</span>
         </div>
-        <div class="library-item-text">${escapeHtml(String(item.text || "").slice(0, 260))}</div>
+        <div class="library-item-text">${escapeHtml(projectSummaryText(item).slice(0, 220))}</div>
         <div class="library-item-actions">
-          <button type="button" data-lib-copy>نسخ</button>
-          <button type="button" data-lib-wa>أرسل للعميل</button>
+          <button type="button" data-lib-open>فتح المشروع</button>
           <button type="button" data-lib-download>تحميل</button>
+          <button type="button" data-lib-copy>نسخ الملخص</button>
+          <button type="button" data-lib-wa>أرسل للعميل</button>
           <button type="button" class="danger" data-lib-delete>حذف</button>
         </div>
       </div>`;
@@ -365,13 +420,15 @@
     els.libraryList.querySelectorAll(".library-item").forEach(card => {
       const item = lib.find(x => x.id === card.dataset.id);
       if (!item) return;
-      card.querySelector("[data-lib-copy]").addEventListener("click", async () => { await copyText(item.text); toast("تم نسخ الرد"); });
-      card.querySelector("[data-lib-wa]").addEventListener("click", () => { sendWhatsApp(item.text); toast("فتحت واتساب بالرد جاهز"); });
-      card.querySelector("[data-lib-download]").addEventListener("click", () => { downloadText(item.text, `creative-media-${item.staffId || "reply"}-${new Date().toISOString().slice(0,10)}.md`); });
+      card.querySelector("[data-lib-open]").addEventListener("click", () => renderProjectDetail(item));
+      card.querySelector("[data-lib-copy]").addEventListener("click", async () => { await copyText(projectSummaryText(item)); toast("تم نسخ ملخص المشروع"); });
+      card.querySelector("[data-lib-wa]").addEventListener("click", () => { sendWhatsApp(projectSummaryText(item), item.phone); toast("فتحت واتساب بمشروع العميل"); });
+      card.querySelector("[data-lib-download]").addEventListener("click", () => { downloadText(projectHTML(item), `creative-media-${(item.name || "client").replace(/\s+/g, "-")}.html`); });
       card.querySelector("[data-lib-delete]").addEventListener("click", () => {
-        saveJSON(LIB_STORE, lib.filter(x => x.id !== item.id));
+        if (!confirm("حذف مشروع " + (item.name || "العميل") + " من المكتبة؟")) return;
+        saveJSON(LIB_STORE, readJSON(LIB_STORE, []).filter(x => x.id !== item.id));
         renderLibrary();
-        toast("تم حذف الملف من المكتبة");
+        toast("تم حذف المشروع من المكتبة");
       });
     });
   }
@@ -472,6 +529,7 @@
     chat.updatedAt = Date.now();
     saveChats(chats);
     localStorage.setItem("cm_team_active_chat", state.chatId);
+    saveClientProject();
   }
   function startNewChat() {
     if (state.busy) { toast("انتظر انتهاء الرد الحالي"); return; }
@@ -812,7 +870,7 @@
     wireAssistantActions(el.querySelector(".msg-actions"), rawText, staff);
     wireRating(el, staff);
     addUpsellSuggestion(el, rawText);
-    autoSaveLibrary(rawText, staff);
+    saveClientProject();
     scrollBottom();
   }
 
@@ -1893,7 +1951,7 @@
       state.messages.push({ id: "u-" + Date.now(), role: "user", text, at: Date.now() });
       state.messages.push({ id: msgId, role: "assistant", text: "بوستر جاهز: " + title, staff: staff.id, rating: 0, at: Date.now() });
       saveJSON(MSG_STORE, state.messages); persistCurrentChat();
-      autoSaveLibrary("بوستر جاهز: " + title + " (PNG/SVG من نافذة ولّد صورة)", staff);
+      saveClientProject();
       setStatus("review", true);
     } finally { state.busy = false; state.typingStaff = null; els.sendBtn.disabled = false; renderStaff(); els.input.focus(); }
   }
