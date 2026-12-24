@@ -1681,8 +1681,40 @@
     }).join("");
   }
 
+  /* ---------- Access gate ---------- */
+  const GATE_STORE = "cm_team_gate_ok";
+  function initGate() {
+    const gate = document.getElementById("gate");
+    const form = document.getElementById("gateForm");
+    const code = String(CFG.accessCode || "").trim();
+    if (!gate || !form || !code) { if (gate) gate.remove(); return; }
+    if (localStorage.getItem(GATE_STORE) === "1") { gate.remove(); return; }
+    document.body.classList.add("gated");
+    gate.classList.add("show");
+    const input = document.getElementById("gateInput");
+    const err = document.getElementById("gateErr");
+    const card = gate.querySelector(".gate-card");
+    setTimeout(() => { try { input.focus(); } catch (e) {} }, 250);
+    form.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      if (String(input.value || "").trim() === code) {
+        localStorage.setItem(GATE_STORE, "1");
+        err.textContent = "";
+        gate.classList.remove("show");
+        document.body.classList.remove("gated");
+        setTimeout(() => gate.remove(), 260);
+      } else {
+        err.textContent = "الكود غير صحيح، جرب مرة ثانية";
+        input.value = "";
+        if (card) { card.classList.add("shake"); setTimeout(() => card.classList.remove("shake"), 420); }
+        try { input.focus(); } catch (e) {}
+      }
+    });
+  }
+
   /* ---------- Event wiring ---------- */
   function init() {
+    initGate();
     setupPWA();
     renderStaff();
     renderSuggestions();
