@@ -1033,7 +1033,7 @@
 
   async function uploadFile(file) {
     const key = getKey();
-    if (!key && getGeminiKey()) {
+    if (!key && hasDirectKey()) {
       const isImg = (file.type || "").startsWith("image/") || /\.(png|jpe?g|webp|gif)$/i.test(file.name);
       const lid = "local-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
       if (isImg) {
@@ -1066,6 +1066,53 @@
   const PROMPTS_BASE = "https://raw.githubusercontent.com/tareqaa555-beep/creative-media-site/main/team-prompts/";
   const KB_URL = "https://raw.githubusercontent.com/tareqaa555-beep/creative-media-site/main/kb-team.txt";
   const GEMINI_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash"];
+  const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+  const GROQ_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
+  function getGroqKey() { return ((CFG.groqKey || "") + "").trim() || (localStorage.getItem("cm_groq_key") || "").trim(); }
+  function hasDirectKey() { return !!(getGeminiKey() || getGroqKey()); }
+  async function groqCall({ system, history, userText, temperature = 0.7 }) {
+    const gk = getGroqKey();
+    if (!gk) throw new Error("أضف مفتاح Groq API أولاً.");
+    const messages = [];
+    if (system) messages.push({ role: "system", content: system });
+    (history || []).forEach(m => { if (m && m.text) messages.push({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.text) }); });
+    messages.push({ role: "user", content: userText });
+    let lastErr = null;
+    for (const model of GROQ_MODELS) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => { try { ctrl.abort(); } catch {} }, 60000);
+      try {
+        const res = await fetch(GROQ_URL, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + gk }, body: JSON.stringify({ model, messages, temperature, max_tokens: 4096 }), signal: ctrl.signal });
+        clearTimeout(timer);
+        if (res.ok) { const j = await res.json(); const t = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || ""; if (t.trim()) return t.trim(); continue; }
+        const raw = await res.text().catch(() => "");
+        let msg = raw; try { const jj = JSON.parse(raw); msg = (jj.error && jj.error.message) || raw; } catch {}
+        if (res.status === 429) { const e = new Error("quota429"); e.code = "quota429"; lastErr = e; break; }
+        if (res.status === 401 || res.status === 403) { const e = new Error("مفتاح Groq غير صحيح."); e.code = "badkey"; throw e; }
+        lastErr = new Error(msg || ("خطأ من Groq (" + res.status + ")"));
+        continue;
+      } catch (e) {
+        clearTimeout(timer);
+        if (e && e.code) throw e;
+        lastErr = new Error(/abort/i.test(String(e && e.name)) ? "الاتصال بطيء أو انقطع. تحقق من الشبكة ثم أعد المحاولة." : "تعذر الاتصال بخدمة Groq. تحقق من الشبكة ثم أعد المحاولة.");
+      }
+    }
+    throw lastErr || new Error("تعذر الحصول على رد من Groq.");
+  }
+  async function geminiCall(args) {
+    const forceGroq = localStorage.getItem("cm_force_provider") === "groq";
+    const gKey = getGeminiKey();
+    const qKey = getGroqKey();
+    if (!forceGroq && gKey) {
+      try { return await geminiOnly(args); }
+      catch (e) {
+        if (qKey) return await groqCall({ system: args.system, history: args.history, userText: args.userText, temperature: args.temperature });
+        throw e;
+      }
+    }
+    if (qKey) return await groqCall({ system: args.system, history: args.history, userText: args.userText, temperature: args.temperature });
+    throw new Error("أضف مفتاح تشغيل للوكلاء.");
+  }
   const ROUTER_PROMPT = "أنت موزّع طلبات فريق كريتيف ميديا. اقرأ البريف التالي واختر القسم الأنسب فقط.\nالأقسام:\nstrategy: الاستراتيجية وخدمة العملاء (خطط، حملات، ردود، عروض)\ncontent: كتابة المحتوى والإعلانات (نصوص منشورات، إعلانات، سكربتات)\ndesign: تصميم البوسترات والفيديو (تصور بصري، هوية، بوستر، فيديو)\npublish: نشر المحتوى على المنصات (جدول نشر، خطط منصات، توقيت)\ntech: تطوير التطبيقات والأنظمة (تطبيق، موقع، نظام)\ninternal: المساعد الداخلي للفريق (مهام، متابعة عملاء، تنظيم داخلي)\nship: تنفيذ الطلبات عبر Ship (فقط إذا طلب العميل صراحة «نفّذ عبر Ship» أو تنفيذ فعلي)\nأجب بكلمة واحدة فقط: معرف القسم بالإنجليزي دون أي شرح.";
   function getGeminiKey() { return ((CFG.geminiKey || "") + "").trim() || (localStorage.getItem("cm_gemini_key") || "").trim(); }
   function readFileDataURL(file) {
@@ -1102,7 +1149,7 @@
     kbCache = c || "";
     return kbCache;
   }
-  async function geminiCall({ system, history, userText, images, temperature = 0.7 }) {
+  async function geminiOnly({ system, history, userText, images, temperature = 0.7 }) {
     const key = getGeminiKey();
     if (!key) throw new Error("أضف مفتاح Gemini API أولاً.");
     const contents = [];
@@ -1225,7 +1272,7 @@
       return;
     }
     const key = getKey();
-    const gemKey = getGeminiKey();
+    const gemKey = getGeminiKey() || getGroqKey();
     if (!key && !gemKey) {
       openSettings();
       toast("أضف مفتاح تشغيل للوكلاء");
@@ -1304,7 +1351,7 @@
 
   function friendlyError(msg) {
     const s = String(msg || "");
-    if (/quota429/i.test(s) || /RESOURCE_EXHAUSTED/i.test(s)) return "خلصت حصة Gemini اليومية، حاول لاحقاً أو تواصل معنا.";
+    if (/quota429/i.test(s) || /RESOURCE_EXHAUSTED/i.test(s)) return "خلصت الحصة اليومية للذكاء الاصطناعي، حاول لاحقاً أو تواصل معنا.";
     if (/^مفتاح Gemini/i.test(s)) return s + " افتح إعداد الاتصال وتحقق من المفتاح.";
     if (/credit|quota|exceeded|insufficient/i.test(s)) return "انتهت حصة النموذج في Dify. راجع خطة Dify أو أضف مزوّد نموذج خاصاً ثم أعد المحاولة.";
     if (/invalid|unauthorized|401/i.test(s)) return "مفتاح Dify API غير صحيح. افتح إعداد الاتصال وألصق المفتاح من جديد.";
@@ -1666,7 +1713,7 @@
     saveTasks(tasks); renderTasks();
     closeQuick();
     const msg = `طلب سريع جديد\nالعميل: ${name}\nواتساب: ${phone || "غير مذكور"}\nالخدمة: ${service}\nالتفاصيل: ${details || "يرجى تجهيز العرض المناسب"}`;
-    if (!getKey() && !getGeminiKey()) { els.input.value = msg; autoResize(); openSettings(); toast("أضف مفتاح تشغيل للوكلاء، والبيانات انحفظت"); return; }
+    if (!getKey() && !hasDirectKey()) { els.input.value = msg; autoResize(); openSettings(); toast("أضف مفتاح تشغيل للوكلاء، والبيانات انحفظت"); return; }
     sendMessage(msg);
   }
 
@@ -1812,7 +1859,7 @@
     if (flushingQueue || !navigator.onLine || state.busy) return;
     const q = getQueue();
     if (!q.length) { updateNetBar(); return; }
-    if (!getKey() && !getGeminiKey()) { updateNetBar(); toast("عندك رسائل بانتظار الإرسال، أضف مفتاح تشغيل للوكلاء"); openSettings(); return; }
+    if (!getKey() && !hasDirectKey()) { updateNetBar(); toast("عندك رسائل بانتظار الإرسال، أضف مفتاح تشغيل للوكلاء"); openSettings(); return; }
     flushingQueue = true;
     try {
       while (navigator.onLine) {
@@ -1822,7 +1869,7 @@
         saveQueue(current);
         updateNetBar();
         await sendMessage(item.text);
-        if (!getKey() && !getGeminiKey()) break;
+        if (!getKey() && !hasDirectKey()) break;
       }
     } finally {
       flushingQueue = false;
@@ -2012,7 +2059,7 @@
     });
 
     els.attachBtn.addEventListener("click", () => {
-      if (!getKey() && !getGeminiKey()) { openSettings(); toast("أضف مفتاح تشغيل للوكلاء"); return; }
+      if (!getKey() && !hasDirectKey()) { openSettings(); toast("أضف مفتاح تشغيل للوكلاء"); return; }
       els.fileInput.click();
     });
     if (els.pasteBtn) els.pasteBtn.addEventListener("click", async () => {
@@ -2061,7 +2108,7 @@
     els.suggestions.querySelectorAll("button").forEach((btn, i) => {
       btn.addEventListener("click", () => {
         const text = SUGGESTIONS[i];
-        if (!getKey() && !getGeminiKey()) { openSettings(); toast("أضف مفتاح تشغيل للوكلاء"); return; }
+        if (!getKey() && !hasDirectKey()) { openSettings(); toast("أضف مفتاح تشغيل للوكلاء"); return; }
         els.input.value = text;
         autoResize();
         sendMessage(text);
