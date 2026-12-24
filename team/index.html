@@ -12,11 +12,24 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Creative Team">
-<link rel="stylesheet" href="team.css?v=7">
+<link rel="stylesheet" href="team.css?v=8">
 <script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
 </head>
 <body>
+<div class="gate" id="gate" aria-modal="true" role="dialog" aria-labelledby="gateTitle">
+  <div class="gate-card">
+    <img src="../assets/logo-mark.png" alt="Creative Media" class="gate-logo">
+    <h1 id="gateTitle">فريق عمل <span>Creative Media</span></h1>
+    <p class="gate-sub">الورشة الداخلية — أدخل كود الدخول</p>
+    <form id="gateForm" autocomplete="off">
+      <input id="gateInput" type="password" inputmode="numeric" placeholder="كود الدخول" autocomplete="off" aria-label="كود الدخول" required>
+      <button type="submit">دخول</button>
+    </form>
+    <small id="gateErr" class="gate-err"></small>
+    <p class="gate-note">روابط العملاء للموافقة على الأعمال لا تحتاج كود.</p>
+  </div>
+</div>
 <div class="app" id="app">
   <aside class="sidebar" id="sidebar">
     <div class="brand">
@@ -375,6 +388,6 @@
 
 <div class="toast" id="toast"></div>
 <script src="config.js"></script>
-<script src="team.js?v=7"></script>
+<script src="team.js?v=8"></script>
 </body>
 </html>
