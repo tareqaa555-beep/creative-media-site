@@ -1216,6 +1216,8 @@
       return ["strategy", "content", "design", "publish", "tech", "internal", "hyv", "ship"].includes(id) ? id : "strategy";
     } catch (e) { if (e && e.code) throw e; return "strategy"; }
   }
+  const EXEC_INTENT = /(^|\s)(سوي|سوّي|سو|نفّذ|نفذ|جهّز|جهز|اعمل|اعملي|اعمللي|صمّم|صمم|ولّد|ولد|اكتب|ابني|ابنِ|أنشئ|انشئ|انشر|أرسل|ارسل|ذكّرني|ذكرني|رتّب|رتب|خطّط|خطط|عدّل|عدل|حدّث|طوّر|طور|حضّر|حضر|أضف|اضف|احذف|انقل|ارفع|ابعت|ابعث|سجّل|سجل|فعّل|فعل|غيّر|غير)(\s|$)/;
+  function wantsExecution(text) { return EXEC_INTENT.test(String(text || "")); }
   async function runDirectTeam({ query, directStaff, bubbleEl, files }) {
     const history = getHistoricalContext(6);
     const images = (files || []).filter(f => f && f.dataUrl);
@@ -1252,14 +1254,16 @@
     const finalText = await geminiCall({ system: revPrompt, userText: revUser, temperature: 0.5 });
     setBubbleStaff(bubbleEl, byId.review, false);
     let dispatchNote = "";
-    if (targetId === "ship") {
+    const shouldExec = targetId === "ship" || wantsExecution(query);
+    if (shouldExec && targetId !== "intake" && targetId !== "review") {
       try {
         const prof = getClientProfile();
-        const res = await fetch(SHIP_HOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: "طلب تنفيذ من فريق كريتيف ميديا", request: query, brief: briefText, plan: draft, staff: target.name, client: prof && prof.name ? prof.name : "" }) });
+        const cleanReq = query.replace(/^\[ملف العميل:[^\n]*\]\n/, "").replace(/^\[طلب مباشر:[^\n]*\]\n/, "");
+        const res = await fetch(SHIP_HOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: "طلب تنفيذ — " + target.short, role: targetId, staff: target.name, request: cleanReq, brief: briefText, plan: draft, final: finalText, client: prof && prof.name ? prof.name : "" }) });
         if (!res.ok) throw new Error("HTTP " + res.status);
-        dispatchNote = "\n\n---\n✅ أُرسل الطلب إلى Ship للتنفيذ الفعلي، ويصلك الناتج على تيليجرام.";
+        dispatchNote = "\n\n---\n✅ " + target.name + " رفع الطلب للتنفيذ الفعلي عبر Ship، ويصلك الناتج على تيليجرام.";
       } catch (e) {
-        dispatchNote = "\n\n---\n⚠️ تعذر إرسال الطلب إلى Ship الآن. حاول مرة أخرى بعد قليل.";
+        dispatchNote = "\n\n---\n⚠️ تعذر رفع الطلب للتنفيذ الآن. حاول مرة أخرى بعد قليل.";
       }
     }
     finalizeAssistantMessage(bubbleEl, finalText + dispatchNote, byId.review);
