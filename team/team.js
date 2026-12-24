@@ -24,6 +24,7 @@
     { id: "publish", name: "منى الحكيمي", role: "مسؤولة النشر على المنصات", short: "نشر المحتوى على المنصات", initial: "م", color: "linear-gradient(135deg,#305c63,#57949d)", photo: "avatars/mona.jpg", direct: true },
     { id: "tech", name: "فؤاد الحداد", role: "مطوّر التطبيقات والأنظمة", short: "برمجة التطبيقات والأنظمة", initial: "ف", color: "linear-gradient(135deg,#28457a,#5379bc)", photo: "avatars/fouad.jpg", direct: true },
     { id: "internal", name: "نجيب الشيباني", role: "المساعد الداخلي للفريق", short: "المساعد الداخلي للفريق", initial: "ن", color: "linear-gradient(135deg,#46613f,#7c9c70)", photo: "avatars/najib.jpg", direct: true },
+    { id: "hyv", name: "Hyv", role: "المساعد الشخصي: مواعيد وتذكيرات وحجوزات", short: "المساعد الشخصي والمواعيد", initial: "H", color: "linear-gradient(135deg,#f2b705,#1b1b1b)", photo: "", direct: true },
     { id: "review", name: "طارق الجعدي", role: "المدير العام", short: "المدير العام", initial: "ط", color: "linear-gradient(135deg,#3b2f2a,#7b6553)", photo: "avatars/tareq.jpg", direct: false },
     { id: "intake", name: "ريم الصبري", role: "موظفة الاستقبال والاستمارة", short: "الاستقبال والاستمارة", initial: "ر", color: "linear-gradient(135deg,#4e6b86,#91acc2)", photo: "avatars/reem.jpg", direct: false },
     { id: "ship", name: "Ship", role: "تنفيذ الطلبات", short: "تنفيذ الطلبات عبر Ship", initial: "S", color: "linear-gradient(135deg,#12243b,#b98a2e)", photo: "../assets/logo-mark.png", direct: true }
@@ -1113,7 +1114,7 @@
     if (qKey) return await groqCall({ system: args.system, history: args.history, userText: args.userText, temperature: args.temperature });
     throw new Error("أضف مفتاح تشغيل للوكلاء.");
   }
-  const ROUTER_PROMPT = "أنت موزّع طلبات فريق كريتيف ميديا. اقرأ البريف التالي واختر القسم الأنسب فقط.\nالأقسام:\nstrategy: الاستراتيجية وخدمة العملاء (خطط، حملات، ردود، عروض)\ncontent: كتابة المحتوى والإعلانات (نصوص منشورات، إعلانات، سكربتات)\ndesign: تصميم البوسترات والفيديو (تصور بصري، هوية، بوستر، فيديو)\npublish: نشر المحتوى على المنصات (جدول نشر، خطط منصات، توقيت)\ntech: تطوير التطبيقات والأنظمة (تطبيق، موقع، نظام)\ninternal: المساعد الداخلي للفريق (مهام، متابعة عملاء، تنظيم داخلي)\nship: تنفيذ الطلبات عبر Ship (فقط إذا طلب العميل صراحة «نفّذ عبر Ship» أو تنفيذ فعلي)\nأجب بكلمة واحدة فقط: معرف القسم بالإنجليزي دون أي شرح.";
+  const ROUTER_PROMPT = "أنت موزّع طلبات فريق كريتيف ميديا. اقرأ البريف التالي واختر القسم الأنسب فقط.\nالأقسام:\nstrategy: الاستراتيجية وخدمة العملاء (خطط، حملات، ردود، عروض)\ncontent: كتابة المحتوى والإعلانات (نصوص منشورات، إعلانات، سكربتات)\ndesign: تصميم البوسترات والفيديو (تصور بصري، هوية، بوستر، فيديو)\npublish: نشر المحتوى على المنصات (جدول نشر، خطط منصات، توقيت)\ntech: تطوير التطبيقات والأنظمة (تطبيق، موقع، نظام)\ninternal: المساعد الداخلي للفريق (مهام، متابعة عملاء، تنظيم داخلي)\nhyv: المساعد الشخصي (مواعيد، تذكيرات، حجوزات، اتصالات ومتابعات شخصية)\nship: تنفيذ الطلبات عبر Ship (فقط إذا طلب العميل صراحة «نفّذ عبر Ship» أو تنفيذ فعلي)\nأجب بكلمة واحدة فقط: معرف القسم بالإنجليزي دون أي شرح.";
   function getGeminiKey() { return ((CFG.geminiKey || "") + "").trim() || (localStorage.getItem("cm_gemini_key") || "").trim(); }
   function readFileDataURL(file) {
     return new Promise((resolve, reject) => {
@@ -1209,9 +1210,9 @@
   async function routeBrief(brief) {
     try {
       const out = await geminiCall({ system: ROUTER_PROMPT, userText: brief, temperature: 0.1 });
-      const m = /(strategy|content|design|publish|tech|internal|ship)/i.exec(out);
+      const m = /(strategy|content|design|publish|tech|internal|hyv|ship)/i.exec(out);
       const id = m ? m[1].toLowerCase() : "strategy";
-      return ["strategy", "content", "design", "publish", "tech", "internal", "ship"].includes(id) ? id : "strategy";
+      return ["strategy", "content", "design", "publish", "tech", "internal", "hyv", "ship"].includes(id) ? id : "strategy";
     } catch (e) { if (e && e.code) throw e; return "strategy"; }
   }
   async function runDirectTeam({ query, directStaff, bubbleEl, files }) {
