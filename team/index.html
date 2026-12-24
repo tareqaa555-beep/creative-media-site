@@ -49,6 +49,12 @@
         </div>
       </div>
       <div class="topbar-actions">
+        <button class="icon-btn" id="libraryBtn" type="button" title="مكتبة الملفات" aria-label="مكتبة الملفات">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        </button>
+        <button class="icon-btn" id="profileBtn" type="button" title="ملف العميل" aria-label="ملف العميل">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+        </button>
         <button class="icon-btn" id="settingsBtn" type="button" title="إعداد الاتصال" aria-label="إعداد الاتصال">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.36a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.54 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.64 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.54a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.46 9c.15.36.44.66.81.82H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.18Z"/></svg>
         </button>
@@ -62,6 +68,15 @@
         </button>
       </div>
     </header>
+
+    <div class="order-status" id="orderStatus">
+      <span class="order-status-label">حالة الطلب</span>
+      <div class="status-chips" id="statusChips">
+        <button type="button" data-status="working">قيد التجهيز</button>
+        <button type="button" data-status="review">بانتظار موافقتك</button>
+        <button type="button" data-status="ready">جاهز</button>
+      </div>
+    </div>
 
     <section class="messages" id="messages" aria-live="polite">
       <div class="welcome" id="welcome">
@@ -86,6 +101,9 @@
     <form class="composer-wrap" id="composer">
       <div class="attachments" id="attachments"></div>
       <div class="composer">
+        <button type="button" class="composer-icon" id="micBtn" title="تحدث بصوتك" aria-label="تحدث بصوتك">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg>
+        </button>
         <button type="button" class="composer-icon" id="attachBtn" title="إرفاق ملف" aria-label="إرفاق ملف">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.2-9.19a4 4 0 0 1 5.65 5.66l-9.2 9.19a2 2 0 0 1-2.82-2.83l8.49-8.48"/></svg>
         </button>
@@ -109,6 +127,38 @@
     <div class="modal-actions">
       <button type="button" class="ghost-btn" id="settingsCancel">إلغاء</button>
       <button type="button" class="primary-btn" id="settingsSave">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="libraryModal">
+  <div class="modal modal-wide">
+    <h3>مكتبة الملفات</h3>
+    <p>هنا تُحفظ الردود والتصاميم والعروض والنسخ السابقة تلقائياً لتقدر ترجع لها أو ترسلها للعميل.</p>
+    <div class="library-list" id="libraryList"></div>
+    <div class="modal-actions">
+      <button type="button" class="primary-btn" id="libraryClose">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="clientModal">
+  <div class="modal">
+    <h3>ملف العميل</h3>
+    <p>الفريق يستخدم هذه المعلومات تلقائياً في كل رد عشان تكون النتائج على ذوق العميل.</p>
+    <label for="clientName">اسم النشاط أو العميل</label>
+    <input id="clientName" type="text" placeholder="مثال: مطعم بيت الشام">
+    <label for="clientPhone">واتساب العميل (اختياري)</label>
+    <input id="clientPhone" type="tel" dir="ltr" placeholder="9677xxxxxxxx">
+    <label for="clientColors">الألوان المفضلة</label>
+    <input id="clientColors" type="text" placeholder="كحلي وذهبي">
+    <label for="clientAudience">الجمهور المستهدف</label>
+    <input id="clientAudience" type="text" placeholder="شباب وعائلات في صنعاء">
+    <label for="clientNotes">ملاحظات مهمة</label>
+    <textarea id="clientNotes" rows="3" placeholder="نبرة الصوت، منتجات مميزة، أشياء يفضلها العميل..."></textarea>
+    <div class="modal-actions">
+      <button type="button" class="ghost-btn" id="clientCancel">إلغاء</button>
+      <button type="button" class="primary-btn" id="clientSave">حفظ</button>
     </div>
   </div>
 </div>

@@ -7,6 +7,9 @@
   const CONV_STORE = "cm_team_conversation_id";
   const MSG_STORE = "cm_team_messages";
   const USER_STORE = "cm_team_user_id";
+  const LIB_STORE = "cm_team_library";
+  const STATUS_STORE = "cm_team_status";
+  const CLIENT_STORE = "cm_team_client";
 
   const STAFF = [
     { id: "strategy", name: "سالم العزي", role: "المدير الإبداعي للاستراتيجية وخدمة العملاء", short: "الاستراتيجية وخدمة العملاء", initial: "س", color: "linear-gradient(135deg,#12243b,#2f527c)", photo: "avatars/salim.jpg", direct: true },
@@ -50,6 +53,21 @@
     apiKeyInput: $("#apiKeyInput"),
     settingsSave: $("#settingsSave"),
     settingsCancel: $("#settingsCancel"),
+    micBtn: $("#micBtn"),
+    libraryBtn: $("#libraryBtn"),
+    profileBtn: $("#profileBtn"),
+    libraryModal: $("#libraryModal"),
+    libraryList: $("#libraryList"),
+    libraryClose: $("#libraryClose"),
+    clientModal: $("#clientModal"),
+    clientName: $("#clientName"),
+    clientPhone: $("#clientPhone"),
+    clientColors: $("#clientColors"),
+    clientAudience: $("#clientAudience"),
+    clientNotes: $("#clientNotes"),
+    clientCancel: $("#clientCancel"),
+    clientSave: $("#clientSave"),
+    statusChips: $("#statusChips"),
     installBtn: $("#installBtn"),
     installCta: $("#installCta"),
     toast: $("#toast")
@@ -61,7 +79,9 @@
     attachments: [],
     activeDirect: null,
     busy: false,
-    typingStaff: null
+    typingStaff: null,
+    status: localStorage.getItem(STATUS_STORE) || "working",
+    voiceAsked: false
   };
 
   function readJSON(key, fallback) {
@@ -211,6 +231,188 @@
     }
   }
 
+  /* ---------- Client profile, status, library, WhatsApp, voice ---------- */
+  function getClientProfile() { return readJSON(CLIENT_STORE, {}) || {}; }
+  function clientPrefix() {
+    const p = getClientProfile();
+    const parts = [];
+    if (p.name) parts.push("اسم النشاط/العميل: " + p.name);
+    if (p.phone) parts.push("واتساب العميل: " + p.phone);
+    if (p.colors) parts.push("الألوان المفضلة: " + p.colors);
+    if (p.audience) parts.push("الجمهور المستهدف: " + p.audience);
+    if (p.notes) parts.push("ملاحظات مهمة: " + p.notes);
+    return parts.length ? "[ملف العميل: " + parts.join("؛ ") + "]\n" : "";
+  }
+  function openClient() {
+    const p = getClientProfile();
+    els.clientName.value = p.name || "";
+    els.clientPhone.value = p.phone || "";
+    els.clientColors.value = p.colors || "";
+    els.clientAudience.value = p.audience || "";
+    els.clientNotes.value = p.notes || "";
+    els.clientModal.classList.remove("hidden");
+    els.clientName.focus();
+  }
+  function closeClient() { els.clientModal.classList.add("hidden"); }
+  function saveClient() {
+    const p = {
+      name: els.clientName.value.trim(),
+      phone: els.clientPhone.value.trim(),
+      colors: els.clientColors.value.trim(),
+      audience: els.clientAudience.value.trim(),
+      notes: els.clientNotes.value.trim()
+    };
+    localStorage.setItem(CLIENT_STORE, JSON.stringify(p));
+    closeClient();
+    toast("تم حفظ ملف العميل، الفريق سيستخدمه تلقائياً");
+  }
+
+  const STATUS_LABELS = { working: "قيد التجهيز", review: "بانتظار موافقتك", ready: "جاهز" };
+  function renderStatus() {
+    if (!els.statusChips) return;
+    els.statusChips.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.status === state.status));
+  }
+  function setStatus(status, silent) {
+    if (!STATUS_LABELS[status]) return;
+    state.status = status;
+    localStorage.setItem(STATUS_STORE, status);
+    renderStatus();
+    if (!silent) toast("حالة الطلب: " + STATUS_LABELS[status]);
+  }
+
+  function plainForWhatsApp(text) {
+    return String(text)
+      .replace(/```[a-zA-Z0-9-]*\n?/g, "")
+      .replace(/```/g, "")
+      .replace(/^#{1,6}\s*/gm, "")
+      .replace(/\*\*(.*?)\*\*/gs, "*$1*")
+      .replace(/^[*-]\s+/gm, "• ")
+      .trim();
+  }
+  function sendWhatsApp(text) {
+    const p = getClientProfile();
+    const phone = String(p.phone || "").replace(/[^0-9]/g, "");
+    const url = "https://wa.me/" + phone + "?text=" + encodeURIComponent(plainForWhatsApp(text));
+    window.open(url, "_blank", "noopener");
+  }
+
+  function autoSaveLibrary(text, staff) {
+    if (!text || !text.trim()) return;
+    const lib = readJSON(LIB_STORE, []);
+    const clean = String(text).replace(/[#*`>_]/g, "").trim();
+    const title = (clean.split("\n").find(l => l.trim()) || "رد").trim().slice(0, 70);
+    lib.unshift({ id: "l-" + Date.now(), title, text, staff: staff ? staff.name : "الفريق", staffId: staff ? staff.id : "", at: Date.now() });
+    if (lib.length > 40) lib.length = 40;
+    saveJSON(LIB_STORE, lib);
+  }
+  function renderLibrary() {
+    const lib = readJSON(LIB_STORE, []);
+    if (!lib.length) {
+      els.libraryList.innerHTML = `<div class="library-empty">ما فيه ملفات محفوظة بعد. أول ما يرد الفريق على طلبك يُحفظ الرد هنا تلقائياً.</div>`;
+      return;
+    }
+    els.libraryList.innerHTML = lib.map(item => {
+      const d = new Date(item.at || Date.now());
+      const date = d.toLocaleDateString("ar-YE", { day: "numeric", month: "short" });
+      return `<div class="library-item" data-id="${escapeHtml(item.id)}">
+        <div class="library-item-head">
+          <span class="library-item-title">${escapeHtml(item.title || "رد")}</span>
+          <span class="library-item-meta">${escapeHtml(item.staff || "الفريق")} · ${escapeHtml(date)}</span>
+        </div>
+        <div class="library-item-text">${escapeHtml(String(item.text || "").slice(0, 260))}</div>
+        <div class="library-item-actions">
+          <button type="button" data-lib-copy>نسخ</button>
+          <button type="button" data-lib-wa>أرسل للعميل</button>
+          <button type="button" data-lib-download>تحميل</button>
+          <button type="button" class="danger" data-lib-delete>حذف</button>
+        </div>
+      </div>`;
+    }).join("");
+    els.libraryList.querySelectorAll(".library-item").forEach(card => {
+      const item = lib.find(x => x.id === card.dataset.id);
+      if (!item) return;
+      card.querySelector("[data-lib-copy]").addEventListener("click", async () => { await copyText(item.text); toast("تم نسخ الرد"); });
+      card.querySelector("[data-lib-wa]").addEventListener("click", () => { sendWhatsApp(item.text); toast("فتحت واتساب بالرد جاهز"); });
+      card.querySelector("[data-lib-download]").addEventListener("click", () => { downloadText(item.text, `creative-media-${item.staffId || "reply"}-${new Date().toISOString().slice(0,10)}.md`); });
+      card.querySelector("[data-lib-delete]").addEventListener("click", () => {
+        saveJSON(LIB_STORE, lib.filter(x => x.id !== item.id));
+        renderLibrary();
+        toast("تم حذف الملف من المكتبة");
+      });
+    });
+  }
+  function openLibrary() { renderLibrary(); els.libraryModal.classList.remove("hidden"); }
+  function closeLibrary() { els.libraryModal.classList.add("hidden"); }
+
+  function downloadText(text, filename) {
+    const blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  function speakText(text) {
+    if (!("speechSynthesis" in window)) { toast("المتصفح لا يدعم قراءة الردود صوتياً"); return; }
+    try {
+      window.speechSynthesis.cancel();
+      const plain = String(text).replace(/```[\s\S]*?```/g, " ").replace(/[#*`>_|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 1200);
+      const u = new SpeechSynthesisUtterance(plain || "الرد جاهز");
+      u.lang = "ar-SA";
+      u.rate = 1;
+      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      const arVoice = voices.find(v => /^ar/i.test(v.lang));
+      if (arVoice) u.voice = arVoice;
+      window.speechSynthesis.speak(u);
+    } catch { toast("تعذر تشغيل الصوت"); }
+  }
+
+  let recognition = null, listening = false;
+  function setupVoice() {
+    if (!els.micBtn) return;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      els.micBtn.addEventListener("click", () => toast("المتصفح لا يدعم الكتابة الصوتية"));
+      return;
+    }
+    els.micBtn.addEventListener("click", () => {
+      if (listening && recognition) { try { recognition.stop(); } catch {} return; }
+      recognition = new SR();
+      recognition.lang = "ar-YE";
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      const base = els.input.value ? els.input.value + " " : "";
+      recognition.onstart = () => { listening = true; els.micBtn.classList.add("recording"); toast("تحدث الآن…"); };
+      recognition.onresult = (e) => {
+        let txt = "";
+        for (let i = e.resultIndex; i < e.results.length; i++) txt += e.results[i][0].transcript;
+        els.input.value = base + txt;
+        state.voiceAsked = true;
+        autoResize();
+      };
+      recognition.onerror = (e) => {
+        listening = false; els.micBtn.classList.remove("recording");
+        if (e.error !== "aborted" && e.error !== "no-speech") toast("تعذر التقاط الصوت، جرب مرة ثانية");
+      };
+      recognition.onend = () => { listening = false; els.micBtn.classList.remove("recording"); els.input.focus(); };
+      try { recognition.start(); } catch { toast("المايك شغال حالياً"); }
+    });
+  }
+
+  function requestNotify() {
+    if ("Notification" in window && Notification.permission === "default") {
+      try { Notification.requestPermission().catch(() => {}); } catch {}
+    }
+  }
+  function notifyDone(staff) {
+    if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
+      try {
+        new Notification("فريق Creative Media", { body: (staff ? staff.name : "الفريق") + " جهّز الرد", icon: "icons/icon-192.png" });
+      } catch {}
+    }
+  }
+
   /* ---------- Messages UI ---------- */
   function scrollBottom(smooth = true) {
     els.messages.scrollTo({ top: els.messages.scrollHeight + 400, behavior: smooth ? "smooth" : "auto" });
@@ -289,31 +491,37 @@
     }
   }
 
-  function finalizeAssistantMessage(el, rawText, staff) {
-    const bubble = el.querySelector(".bubble");
-    delete bubble.dataset.hasContent;
-    bubble.innerHTML = `<div class="md">${renderMarkdown(rawText)}</div>`;
-    enhanceMarkdown(bubble, rawText);
-    const actions = el.querySelector(".msg-actions");
+  function wireAssistantActions(actions, rawText, staff) {
+    if (!actions) return;
     actions.style.display = "flex";
     actions.innerHTML = `
       <button type="button" class="msg-action" data-copy>نسخ الرد</button>
+      <button type="button" class="msg-action" data-whatsapp>أرسل للعميل</button>
+      <button type="button" class="msg-action" data-speak>استمع للرد</button>
       <button type="button" class="msg-action" data-download>تحميل ملف</button>`;
     actions.querySelector("[data-copy]").addEventListener("click", async () => {
       await copyText(rawText);
       toast("تم نسخ الرد");
     });
+    actions.querySelector("[data-whatsapp]").addEventListener("click", () => {
+      sendWhatsApp(rawText);
+      toast("فتحت واتساب بالرد جاهز");
+    });
+    actions.querySelector("[data-speak]").addEventListener("click", () => speakText(rawText));
     actions.querySelector("[data-download]").addEventListener("click", () => {
-      const blob = new Blob([rawText], { type: "text/markdown;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
       const date = new Date().toISOString().slice(0, 10);
-      a.href = url;
-      a.download = `creative-media-${staff ? staff.id : "reply"}-${date}.md`;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      downloadText(rawText, `creative-media-${staff ? staff.id : "reply"}-${date}.md`);
       toast("تم تحميل الرد");
     });
+  }
+
+  function finalizeAssistantMessage(el, rawText, staff) {
+    const bubble = el.querySelector(".bubble");
+    delete bubble.dataset.hasContent;
+    bubble.innerHTML = `<div class="md">${renderMarkdown(rawText)}</div>`;
+    enhanceMarkdown(bubble, rawText);
+    wireAssistantActions(el.querySelector(".msg-actions"), rawText, staff);
+    autoSaveLibrary(rawText, staff);
     scrollBottom();
   }
 
@@ -329,21 +537,10 @@
       <div class="msg-col">
         <div class="msg-name"><b>${escapeHtml(staff.name)}</b><span>${escapeHtml(staff.role)}</span></div>
         <div class="bubble"><div class="md">${renderMarkdown(msg.text)}</div></div>
-        <div class="msg-actions" style="display:flex">
-          <button type="button" class="msg-action" data-copy>نسخ الرد</button>
-          <button type="button" class="msg-action" data-download>تحميل ملف</button>
-        </div>
+        <div class="msg-actions" style="display:flex"></div>
       </div>`;
     enhanceMarkdown(el.querySelector(".bubble"), msg.text);
-    el.querySelector("[data-copy]").addEventListener("click", async () => { await copyText(msg.text); toast("تم نسخ الرد"); });
-    el.querySelector("[data-download]").addEventListener("click", () => {
-      const blob = new Blob([msg.text], { type: "text/markdown;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url; a.download = `creative-media-${staff.id}.md`;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-    });
+    wireAssistantActions(el.querySelector(".msg-actions"), msg.text, staff);
     inner.appendChild(el);
   }
 
@@ -572,6 +769,8 @@
     const directStaff = state.activeDirect ? byId[state.activeDirect] : null;
     const files = state.attachments.slice();
     const displayText = text;
+    const wasVoice = !!state.voiceAsked;
+    state.voiceAsked = false;
 
     hideWelcome();
     addUserMessage(displayText, files);
@@ -580,11 +779,14 @@
     state.attachments = [];
     renderAttachments();
 
-    let query = displayText;
+    const profilePrefix = clientPrefix();
+    let query = profilePrefix + displayText;
     if (directStaff) {
-      query = `[طلب مباشر: العميل اختار التحدث مع ${directStaff.name} — ${directStaff.short}. رد أنت بصفتك ${directStaff.name} فقط، ولا تحوّل الطلب لأي موظف آخر، ولا تسأل أسئلة استقبال.]\nطلب العميل: ${displayText}`;
+      query = `[طلب مباشر: العميل اختار التحدث مع ${directStaff.name} — ${directStaff.short}. رد أنت بصفتك ${directStaff.name} فقط، ولا تحوّل الطلب لأي موظف آخر، ولا تسأل أسئلة استقبال.]\n${profilePrefix}طلب العميل: ${displayText}`;
     }
 
+    requestNotify();
+    setStatus("working", true);
     state.busy = true;
     els.sendBtn.disabled = true;
     state.typingStaff = directStaff ? directStaff.id : "intake";
@@ -599,6 +801,9 @@
       state.messages.push({ role: "assistant", text: result.text, staff: result.staff });
       if (state.messages.length > 60) state.messages = state.messages.slice(-60);
       saveJSON(MSG_STORE, state.messages);
+      setStatus("review", true);
+      notifyDone(byId[result.staff] || directStaff || byId.intake);
+      if (wasVoice) speakText(result.text);
     } catch (err) {
       const bubble = bubbleEl.querySelector(".bubble");
       delete bubble.dataset.hasContent;
@@ -699,6 +904,16 @@
     renderSuggestions();
     restoreHistory();
     renderAttachments();
+    renderStatus();
+    setupVoice();
+    els.statusChips.querySelectorAll("button").forEach(b => b.addEventListener("click", () => setStatus(b.dataset.status)));
+    els.libraryBtn.addEventListener("click", openLibrary);
+    els.libraryClose.addEventListener("click", closeLibrary);
+    els.libraryModal.addEventListener("click", (e) => { if (e.target === els.libraryModal) closeLibrary(); });
+    els.profileBtn.addEventListener("click", openClient);
+    els.clientCancel.addEventListener("click", closeClient);
+    els.clientSave.addEventListener("click", saveClient);
+    els.clientModal.addEventListener("click", (e) => { if (e.target === els.clientModal) closeClient(); });
 
     els.input.addEventListener("input", autoResize);
     els.input.addEventListener("keydown", (e) => {
@@ -728,6 +943,7 @@
       renderStaff();
       autoResize();
       els.input.focus();
+      setStatus("working", true);
       toast("بدأت محادثة جديدة");
     });
 
