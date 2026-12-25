@@ -9,16 +9,16 @@
   function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2200); }
 
   const STAFF_DEFAULT = [
-    { id: "strategy", name: "سالم العزي", role: "المدير الإبداعي للاستراتيجية وخدمة العملاء", short: "الاستراتيجية وخدمة العملاء", color: "linear-gradient(135deg,#12243b,#2f527c)", photo: "avatars/salim.jpg" },
-    { id: "content", name: "هدى الشامي", role: "كاتبة المحتوى والإعلانات", short: "كتابة المحتوى والإعلانات", color: "linear-gradient(135deg,#8b4a5c,#c07f8f)", photo: "avatars/huda.jpg" },
-    { id: "design", name: "بالي", role: "تصميم البوسترات", short: "تصميم البوسترات", color: "linear-gradient(135deg,#b98a2e,#d6a84a)", photo: "avatars/yasser.jpg" },
-    { id: "publish", name: "منى الحكيمي", role: "مسؤولة النشر على المنصات", short: "نشر المحتوى على المنصات", color: "linear-gradient(135deg,#305c63,#57949d)", photo: "avatars/mona.jpg" },
-    { id: "tech", name: "فؤاد الحداد", role: "مطوّر التطبيقات والأنظمة", short: "برمجة التطبيقات والأنظمة", color: "linear-gradient(135deg,#28457a,#5379bc)", photo: "avatars/fouad.jpg" },
-    { id: "internal", name: "نجيب الشيباني", role: "المساعد الداخلي للفريق", short: "المساعد الداخلي للفريق", color: "linear-gradient(135deg,#46613f,#7c9c70)", photo: "avatars/najib.jpg" },
-    { id: "hyv", name: "انتصار معياد", role: "السكرتير التنفيذي", short: "السكرتير التنفيذي", color: "linear-gradient(135deg,#b98a2e,#6b4f1d)", photo: "" },
-    { id: "review", name: "طارق الجعدي", role: "المدير العام", short: "المدير العام", color: "linear-gradient(135deg,#3b2f2a,#7b6553)", photo: "avatars/tareq.jpg" },
-    { id: "intake", name: "ريم الصبري", role: "موظفة الاستقبال والاستمارة", short: "الاستقبال والاستمارة", color: "linear-gradient(135deg,#4e6b86,#91acc2)", photo: "avatars/reem.jpg" },
-    { id: "ship", name: "بشير العمراني", role: "تنفيذ الطلبات", short: "تنفيذ الطلبات", color: "linear-gradient(135deg,#12243b,#b98a2e)", photo: "../assets/logo-mark.png" }
+    { id: "design", name: "ياسر المقطري", role: "تصميم البوسترات والفيديو", short: "تصميم البوسترات والفيديو", color: "linear-gradient(135deg,#b98a2e,#d6a84a)", photo: "avatars/yasser.jpg" },
+    { id: "content", name: "هدى الشامي", role: "البرمجة وتنفيذ المهام التقنية والمحتوى", short: "البرمجة والمحتوى", color: "linear-gradient(135deg,#8b4a5c,#c07f8f)", photo: "avatars/huda.jpg" },
+    { id: "hyv", name: "انتصار معياد", role: "السكرتارية والمواعيد", short: "السكرتارية والمواعيد", color: "linear-gradient(135deg,#b98a2e,#6b4f1d)", photo: "" },
+    { id: "tech", name: "فؤاد الحداد", role: "الرفع والنشر والتدقيق وتجربة العمل", short: "تنفيذ وتدقيق", color: "linear-gradient(135deg,#28457a,#5379bc)", photo: "avatars/fouad.jpg" },
+    { id: "review", name: "طارق الجعدي", role: "المدير العام", short: "المدير العام", color: "linear-gradient(135deg,#3b2f2a,#7b6553)", photo: "avatars/tareq.jpg", direct: false, wa: "https://wa.me/967773201030" },
+    { id: "strategy", name: "سالم العزي", role: "المدير الإبداعي للاستراتيجية وخدمة العملاء", short: "الاستراتيجية وخدمة العملاء", color: "linear-gradient(135deg,#12243b,#2f527c)", photo: "avatars/salim.jpg", hidden: true },
+    { id: "publish", name: "منى الحكيمي", role: "مسؤولة النشر على المنصات", short: "نشر المحتوى على المنصات", color: "linear-gradient(135deg,#305c63,#57949d)", photo: "avatars/mona.jpg", hidden: true },
+    { id: "internal", name: "نجيب الشيباني", role: "المساعد الداخلي للفريق", short: "المساعد الداخلي للفريق", color: "linear-gradient(135deg,#46613f,#7c9c70)", photo: "avatars/najib.jpg", hidden: true },
+    { id: "intake", name: "ريم الصبري", role: "موظفة الاستقبال والاستمارة", short: "الاستقبال والاستمارة", color: "linear-gradient(135deg,#4e6b86,#91acc2)", photo: "avatars/reem.jpg", hidden: true },
+    { id: "ship", name: "بشير العمراني", role: "تنفيذ الطلبات", short: "تنفيذ الطلبات", color: "linear-gradient(135deg,#12243b,#b98a2e)", photo: "../assets/logo-mark.png", hidden: true }
   ];
   const DEFAULT_TEMPLATES = [
     { id: "welcome", name: "ترحيب بعميل جديد", text: "مرحباً {name} 👋\nنحن من فريق Creative Media للتصميم والإعلام والحلول الذكية.\nسعداء بتواصلكم معنا، جاهزين نسمع فكرتكم ونجهز لكم العرض المناسب." },
@@ -45,10 +45,12 @@
   function saveSettings(s) { write(SETTINGS_KEY, s); }
   function getStaff() {
     const saved = read("cm_team_staff", null);
-    if (!Array.isArray(saved) || !saved.length) return STAFF_DEFAULT.map(s => ({ ...s, direct: true, hidden: false }));
+    if (!Array.isArray(saved) || !saved.length) return STAFF_DEFAULT.map(s => ({ ...s, direct: s.direct !== false, hidden: !!s.hidden }));
     return STAFF_DEFAULT.map(d => {
       const o = saved.find(x => x && x.id === d.id) || {};
-      return { ...d, ...o, id: d.id, color: d.color, initial: String(o.name || d.name).trim().charAt(0) || d.name.charAt(0), direct: o.direct !== false, hidden: !!o.hidden };
+      const hid = o.hidden !== undefined ? !!o.hidden : !!d.hidden;
+      const dir = o.direct !== undefined ? o.direct !== false : d.direct !== false;
+      return { ...d, ...o, id: d.id, color: d.color, initial: String(o.name || d.name).trim().charAt(0) || d.name.charAt(0), direct: dir, hidden: hid };
     });
   }
   const staffById = () => Object.fromEntries(getStaff().map(s => [s.id, s]));
