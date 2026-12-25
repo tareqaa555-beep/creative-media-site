@@ -115,7 +115,7 @@
     { id: "strategy", name: "سالم العزي", role: "المدير الإبداعي للاستراتيجية وخدمة العملاء", short: "الاستراتيجية وخدمة العملاء", initial: "س", color: "linear-gradient(135deg,#12243b,#2f527c)", photo: "avatars/salim.jpg", direct: true, hidden: true },
     { id: "publish", name: "منى الحكيمي", role: "مسؤولة النشر على المنصات", short: "نشر المحتوى على المنصات", initial: "م", color: "linear-gradient(135deg,#305c63,#57949d)", photo: "avatars/mona.jpg", direct: true, hidden: true },
     { id: "internal", name: "نجيب الشيباني", role: "المساعد الداخلي للفريق", short: "المساعد الداخلي للفريق", initial: "ن", color: "linear-gradient(135deg,#46613f,#7c9c70)", photo: "avatars/najib.jpg", direct: true, hidden: true },
-    { id: "review", name: "طارق الجعدي", role: "المدير العام", short: "المدير العام", initial: "ط", color: "linear-gradient(135deg,#3b2f2a,#7b6553)", photo: "avatars/tareq.jpg", direct: true, hidden: true },
+    { id: "review", name: "طارق الجعدي", role: "المدير العام", short: "المدير العام", initial: "ط", color: "linear-gradient(135deg,#3b2f2a,#7b6553)", photo: "avatars/tareq.jpg", direct: false, wa: "https://wa.me/967773201030" },
     { id: "intake", name: "ريم الصبري", role: "موظفة الاستقبال والاستمارة", short: "الاستقبال والاستمارة", initial: "ر", color: "linear-gradient(135deg,#4e6b86,#91acc2)", photo: "avatars/reem.jpg", direct: true, hidden: true },
     { id: "ship", name: "بشير العمراني", role: "تنفيذ الطلبات", short: "تنفيذ الطلبات", initial: "S", color: "linear-gradient(135deg,#12243b,#b98a2e)", photo: "../assets/logo-mark.png", direct: true, hidden: true }
   ];
@@ -238,8 +238,8 @@
   function renderStaff() {
     els.staffList.innerHTML = STAFF.filter(s => !s.hidden).map(s => {
       const active = state.activeDirect === s.id || state.typingStaff === s.id;
-      const tag = s.direct ? "button" : "div";
-      const attrs = s.direct ? `type="button" data-staff="${s.id}" title="تحدث مباشرة مع ${escapeHtml(s.name)}"` : "";
+      const tag = s.direct ? "button" : (s.wa ? "a" : "div");
+      const attrs = s.direct ? `type="button" data-staff="${s.id}" title="تحدث مباشرة مع ${escapeHtml(s.name)}"` : (s.wa ? `href="${s.wa}" target="_blank" rel="noopener" title="تواصل مع ${escapeHtml(s.name)} على واتساب"` : "");
       return `<li>
         <${tag} class="staff-item ${active ? "active" : ""} ${s.direct ? "is-direct" : ""}" ${attrs}>
           ${avatarHTML(s)}
@@ -247,16 +247,22 @@
             <span class="staff-name">${escapeHtml(s.name)}</span>
             <span class="staff-role">${escapeHtml(s.role)}</span>
           </span>
-          ${s.direct ? `<span class="staff-direct-mark">مباشر</span>` : ""}
+          ${s.direct ? `<span class="staff-direct-mark">مباشر</span>` : (s.wa ? `<span class="staff-direct-mark">واتساب</span>` : "")}
         </${tag}>
       </li>`;
     }).join("");
     els.staffList.querySelectorAll("[data-staff]").forEach(btn => {
+      if (byId[btn.dataset.staff] && byId[btn.dataset.staff].wa) return;
       btn.addEventListener("click", () => toggleDirect(btn.dataset.staff));
     });
     if (els.staffSheetList) {
       els.staffSheetList.innerHTML = STAFF.filter(s => !s.hidden).map(s => {
         const active = state.activeDirect === s.id || state.typingStaff === s.id;
+        if (s.wa) return `<a class="sstaff-item" href="${s.wa}" target="_blank" rel="noopener">
+          ${avatarHTML(s)}
+          <span class="staff-meta"><span class="staff-name">${escapeHtml(s.name)}</span><span class="staff-role">${escapeHtml(s.role)}</span></span>
+          <span class="staff-direct-mark">واتساب</span>
+        </a>`;
         return `<button type="button" class="sstaff-item${active ? " active" : ""}" data-sheet-staff="${s.id}">
           ${avatarHTML(s)}
           <span class="staff-meta"><span class="staff-name">${escapeHtml(s.name)}</span><span class="staff-role">${escapeHtml(s.role)}</span></span>
