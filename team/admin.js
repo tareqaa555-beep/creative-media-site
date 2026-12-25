@@ -704,25 +704,33 @@
     refreshTeam();
   }
   async function assignFromGroup(text, targetId) {
-    const targets = targetId && targetId !== "all" ? activeStaff().filter(s => s.id === targetId) : activeStaff();
+    const isAll = !targetId || targetId === "all";
+    const targets = isAll ? activeStaff() : activeStaff().filter(s => s.id === targetId);
+    if (!targets.length) return;
     pushGroup({ id: "g-" + Date.now(), role: "user", text: "📌 تكليف: " + text, at: Date.now(), kind: "assign" });
     const tasks = read("cm_team_tasks", []) || [];
     groupBusy = true; refreshTeam();
     const today = new Date().toISOString().slice(0, 10);
-    await Promise.all(targets.map(async (s) => {
-      const task = { id: "t-" + Date.now() + "-" + s.id, title: text, assignee: s.id, date: today, time: "", note: "تكليف من قروب الفريق", done: false, notified: false, createdAt: Date.now(), sent: "sending" };
-      tasks.unshift(task); write("cm_team_tasks", tasks);
-      try {
-        const res = await fetch(SHIP_HOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "assignment", source: "admin-group", title: text, note: "تكليف من قروب الفريق", date: today, role: s.id, staff: s.name, staffRole: s.short || s.role }) });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        updateTask(task.id, { sent: "ok", sentAt: Date.now() });
-        pushGroup({ id: "g-" + Date.now() + "-" + s.id, role: "staff", staff: s.id, staffName: s.name, text: "✅ استلمت التكليف ورفعته للتنفيذ الفعلي عبر Ship. الناتج يوصلك على تيليجرام.", at: Date.now(), kind: "msg" });
-      } catch (e) {
-        updateTask(task.id, { sent: "err" });
-        pushGroup({ id: "g-" + Date.now() + "-" + s.id, role: "staff", staff: s.id, staffName: s.name, text: "⚠️ ما قدرت أرفع التكليف للتنفيذ الآن. أعد الإرسال من تبويب المهام.", at: Date.now(), kind: "msg" });
-      }
-      refreshTeam();
-    }));
+    let ok = false;
+    try {
+      const prev = (read(GROUP_STORE, []) || []).filter(x => x.role === "user").slice(-8).map(x => String(x.text || "").replace(/^📌 تكليف: /, "")).filter(t => t && t !== text).join("\n---\n");
+      const payload = isAll
+        ? { kind: "assignment", source: "admin-group", title: text, note: "تكليف من قروب الفريق لكل الموظفين", context: prev, date: today, role: "team", staff: "الفريق كله", staffRole: "كل الأقسام" }
+        : { kind: "assignment", source: "admin-group", title: text, note: "تكليف من قروب الفريق", context: prev, date: today, role: targets[0].id, staff: targets[0].name, staffRole: targets[0].short || targets[0].role };
+      const res = await fetch(SHIP_HOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      ok = true;
+    } catch (e) { ok = false; }
+    targets.forEach(s => {
+      tasks.unshift({ id: "t-" + Date.now() + "-" + s.id, title: text, assignee: s.id, date: today, time: "", note: isAll ? "تكليف من قروب الفريق لكل الموظفين" : "تكليف من قروب الفريق", done: false, notified: false, createdAt: Date.now(), sent: ok ? "ok" : "err", sentAt: ok ? Date.now() : undefined });
+    });
+    write("cm_team_tasks", tasks);
+    if (isAll) {
+      pushGroup({ id: "g-" + Date.now() + "-team", role: "staff", staff: "ship", staffName: "بشير العمراني", text: ok ? "✅ استلمنا التكليف كفريق ورفعناه للتنفيذ الفعلي عبر Ship. الناتج يوصلك على تيليجرام." : "⚠️ ما قدرنا نرفع التكليف للتنفيذ الآن. أعد المحاولة من تبويب المهام.", at: Date.now(), kind: "msg" });
+    } else {
+      const s = targets[0];
+      pushGroup({ id: "g-" + Date.now() + "-" + s.id, role: "staff", staff: s.id, staffName: s.name, text: ok ? "✅ استلمت التكليف ورفعته للتنفيذ الفعلي عبر Ship. الناتج يوصلك على تيليجرام." : "⚠️ ما قدرت أرفع التكليف للتنفيذ الآن. أعد الإرسال من تبويب المهام.", at: Date.now(), kind: "msg" });
+    }
     groupBusy = false; refreshTeam();
   }
   async function sendRoomMessage(s, text) {
