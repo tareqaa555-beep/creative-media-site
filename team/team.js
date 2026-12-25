@@ -1577,6 +1577,10 @@
   const CLIENT_RULES = "\n\nقواعد إلزامية: لا تخترع خصومات أو عروضاً أو أسعاراً أو منتجات لم يذكرها العميل؛ أي عرض أو خصم تذكره يكون اقتراحاً واضحاً يحتاج موافقة العميل. إذا نوع النشاط غير واضح اسأل عنه قبل افتراض أصناف مثل القهوة أو الفطور. ردك موجّه للعميل مباشرة، فاقترح عليه ما يناسب طلبه بصيغة عرض واضح.";
   const EXEC_INTENT = /(^|\s)(سوي|سوّي|سو|نفّذ|نفذ|جهّز|جهز|اعمل|اعملي|اعمللي|صمّم|صمم|ولّد|ولد|اكتب|ابني|ابنِ|أنشئ|انشئ|انشر|أرسل|ارسل|ذكّرني|ذكرني|رتّب|رتب|خطّط|خطط|عدّل|عدل|حدّث|طوّر|طور|حضّر|حضر|أضف|اضف|احذف|انقل|ارفع|ابعت|ابعث|سجّل|سجل|فعّل|فعل|غيّر|غير)(\s|$)/;
   function wantsExecution(text) { return EXEC_INTENT.test(String(text || "")); }
+  const EXEC_STAFF = { design: true, content: true, tech: true };
+  function execRoleOf(id) { return id === "design" ? "design" : (id === "tech" ? "tech" : "content"); }
+  function execTitleOf(id) { return id === "design" ? "تصميم بوستر — بالي" : "طلب تنفيذ — " + (byId[id] ? byId[id].name : id); }
+  function execNoteOf(id) { return id === "design" ? "\n\n---\n🎨 بالي جالس يصمم لك الحين، بيوصلك التصميم هنا في المحادثة أول ما يجهز." : (id === "content" ? "\n\n---\n💻 هدى جالسة تنفذ طلبك، وفؤاد يراجعه ويجربه قبل يوصلك." : "\n\n---\n🛠️ فؤاد جالس ينفذ طلبك ويتأكد إنه شغال، بيوصلك هنا أول ما يجهز."); }
   async function runDirectTeam({ query, directStaff, bubbleEl, files }) {
     const history = getHistoricalContext(6);
     const images = (files || []).filter(f => f && f.dataUrl);
@@ -1587,18 +1591,19 @@
       const text = await streamReply({ system: specPrompt, history, userText: specUser, images, temperature: 0.7 }, bubbleEl);
       let dispatchNote = "";
       const __scopeDirect = directStaff.id === "design" ? directStaff : (roleAllows(directStaff.id, query) ? directStaff : byId[suggestRole(query)]);
-      if (__scopeDirect && __scopeDirect.id === "design" && directStaff.id !== "intake" && directStaff.id !== "review" && (wantsExecution(query) || POSTER_WORD_RE.test(query))) {
+      if (__scopeDirect && EXEC_STAFF[__scopeDirect.id] && directStaff.id !== "intake" && directStaff.id !== "review" && (wantsExecution(query) || POSTER_WORD_RE.test(query))) {
+        const __sid = __scopeDirect.id;
         try {
           const prof = getClientProfile();
           const cleanReq = query.replace(/^\[ملف العميل:[^\n]*\]\n/, "").replace(/^\[طلب مباشر:[^\n]*\]\n/, "");
           const rid = newRequestId();
-          const res = await fetch(SHIP_HOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestId: rid, title: "تصميم بوستر — بالي", role: "design", staff: "بالي", request: cleanReq.replace(/^طلب العميل:\s*/, ""), brief: "طلب تصميم من العميل عبر تطبيق الفريق.", plan: text, final: text, client: prof && prof.name ? prof.name : "" }) });
+          const res = await fetch(SHIP_HOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestId: rid, title: execTitleOf(__sid), role: execRoleOf(__sid), staff: (byId[__sid] || {}).name || "", request: cleanReq.replace(/^طلب العميل:\s*/, ""), brief: "طلب تنفيذ من العميل عبر تطبيق الفريق.", plan: text, final: text, client: prof && prof.name ? prof.name : "" }) });
           if (!res.ok) throw new Error("HTTP " + res.status);
-          rememberPendingShip(rid, "design");
-          watchShipResult(rid, byId.design);
-          dispatchNote = "\n\n---\n🎨 بالي جالس يصمم لك الحين، بيوصلك التصميم هنا في المحادثة أول ما يجهز.";
+          rememberPendingShip(rid, __sid);
+          watchShipResult(rid, byId[__sid]);
+          dispatchNote = execNoteOf(__sid);
         } catch (e) {
-          dispatchNote = "\n\n---\n⚠️ تعذر الوصول لبالي الحين، حاول مرة ثانية بعد قليل.";
+          dispatchNote = "\n\n---\n⚠️ تعذر الوصول للفريق الحين، حاول مرة ثانية بعد قليل.";
         }
       }
       if (!dispatchNote && directStaff.id !== "intake" && directStaff.id !== "review") {
@@ -1642,26 +1647,27 @@
     setBubbleStaff(bubbleEl, byId.review, false);
     let dispatchNote = "";
     const __scopeStaff = roleAllows(targetId, query) ? target : byId[suggestRole(query)];
-    if (__scopeStaff && __scopeStaff.id === "design" && targetId !== "intake" && targetId !== "review" && (wantsExecution(query) || POSTER_WORD_RE.test(query))) {
+    if (__scopeStaff && EXEC_STAFF[__scopeStaff.id] && targetId !== "intake" && targetId !== "review" && (wantsExecution(query) || POSTER_WORD_RE.test(query))) {
+      const __sid = __scopeStaff.id;
       try {
         const prof = getClientProfile();
         const cleanReq = query.replace(/^\[ملف العميل:[^\n]*\]\n/, "").replace(/^\[طلب مباشر:[^\n]*\]\n/, "");
         const rid = newRequestId();
-        const res = await fetch(SHIP_HOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestId: rid, title: "تصميم بوستر — بالي", role: "design", staff: "بالي", request: cleanReq, brief: briefText, plan: draft, final: finalText, client: prof && prof.name ? prof.name : "" }) });
+        const res = await fetch(SHIP_HOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestId: rid, title: execTitleOf(__sid), role: execRoleOf(__sid), staff: (byId[__sid] || {}).name || "", request: cleanReq, brief: briefText, plan: draft, final: finalText, client: prof && prof.name ? prof.name : "" }) });
         if (!res.ok) throw new Error("HTTP " + res.status);
-        rememberPendingShip(rid, "design");
-        watchShipResult(rid, byId.design);
-        dispatchNote = "\n\n---\n🎨 بالي جالس يصمم لك الحين، بيوصلك التصميم هنا في المحادثة أول ما يجهز.";
+        rememberPendingShip(rid, __sid);
+        watchShipResult(rid, byId[__sid]);
+        dispatchNote = execNoteOf(__sid);
       } catch (e) {
-        dispatchNote = "\n\n---\n⚠️ تعذر الوصول لبالي الحين، حاول مرة ثانية بعد قليل.";
+        dispatchNote = "\n\n---\n⚠️ تعذر الوصول للفريق الحين، حاول مرة ثانية بعد قليل.";
       }
     }
     if (!dispatchNote && targetId !== "intake" && targetId !== "review") {
       const __right = roleAllows(targetId, query) ? target : byId[suggestRole(query)];
       if (__right && __right.id !== targetId) dispatchNote = "\n\n---\n↪️ هذا الطلب من اختصاص " + __right.name + " (" + __right.short + ")، حوّل طلبك له وينفذه لك مباشرة.";
     }
-    finalizeAssistantMessage(bubbleEl, finalText + dispatchNote, byId.review);
-    return { text: finalText + dispatchNote, staff: "review" };
+    finalizeAssistantMessage(bubbleEl, finalText + dispatchNote, target);
+    return { text: finalText + dispatchNote, staff: target.id };
   }
 
   /* ---------- Send flow ---------- */
