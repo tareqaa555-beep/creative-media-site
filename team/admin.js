@@ -603,6 +603,7 @@
   const ADMIN_ROOM_RULES = "\n\nأنت الآن تتحدث مع مديرك طارق الجعدي (المدير العام) في لوحة الإدارة، لست مع عميل. ردودك قصيرة وعملية، واقترح تحسينات أو عروضاً حين يناسب. أي سعر أو خصم يكون اقتراحاً يحتاج موافقة المدير.";
   let roomStaff = null;
   let groupBusy = false;
+  let chatOpen = true;
   function cfgKey(name) {
     const own = localStorage.getItem(name === "geminiKey" ? "cm_gemini_key" : "cm_groq_key");
     return (own || ((window.TEAM_CONFIG || {})[name] || "")).trim();
@@ -747,62 +748,68 @@
     write(SUGG_STORE, sg.slice(0, 100));
     toast("وصل اقتراح من " + s.name); refreshTeam();
   }
+
+  function tcBubbles(msgs, by) {
+    if (!msgs.length) return "";
+    return msgs.map(m => {
+      if (m.role === "user") return `<div class="tc-b me">${esc(m.text)}</div>`;
+      const st = by[m.staff] || {};
+      const initial = st.initial || String(m.staffName || "?").charAt(0);
+      return `<div class="tc-b them${m.kind === "report" ? " rep" : ""}"><div class="tc-who">${esc(initial)} · ${esc(m.staffName || "")}${m.kind === "report" ? " · تقرير عمل" : ""}</div>${esc(m.text)}</div>`;
+    }).join("");
+  }
   function renderTeam() {
     const staff = getStaff();
     const by = Object.fromEntries(staff.map(s => [s.id, s]));
     if (roomStaff) {
       const s = by[roomStaff] || staff.find(x => x.id === roomStaff);
       if (!s) { roomStaff = null; return renderTeam(); }
-      const rooms = read(ROOM_STORE, {}) || {};
-      const msgs = rooms[s.id] || [];
-      const bubbles = msgs.map(m => {
-        const mine = m.role === "user";
-        return `<div style="margin:8px 0;display:flex;${mine ? "justify-content:flex-start" : "justify-content:flex-end"}"><div style="max-width:85%;padding:10px 12px;border-radius:14px;white-space:pre-wrap;line-height:1.8;font-size:13px;${mine ? "background:#12243b;color:#fff" : "background:#f7f3ea;color:#162335"}">${esc(m.text)}</div></div>`;
-      }).join("") || '<div class="empty">ابدأ الحديث مع ' + esc(s.name) + '</div>';
-      return `<div class="section-title"><div><h2>حديث مع ${esc(s.name)}</h2><p>${esc(s.role)} · خاص بينك وبينه</p></div><span class="spacer"></span><button type="button" class="btn ghost sm" id="roomBack">رجوع للقروب</button><button type="button" class="btn ghost sm" id="roomSugg" data-room-sugg="${esc(s.id)}">اطلب اقتراحاً</button><button type="button" class="btn danger sm" id="roomClear">مسح الحديث</button></div>
-        <div class="card"><div id="roomMsgs" style="max-height:56vh;overflow:auto">${bubbles}</div>
-        <div class="row" style="margin-top:10px"><textarea id="roomInput" rows="2" style="flex:1;padding:10px;border:1px solid #d8d2c4;border-radius:12px;font-family:inherit" placeholder="اكتب رسالتك إلى ${esc(s.name)}…"></textarea><button type="button" class="btn gold" id="roomSend" ${groupBusy ? "disabled" : ""}>${groupBusy ? "يرد…" : "إرسال"}</button></div></div>`;
+      const msgs = ((read(ROOM_STORE, {}) || {})[s.id]) || [];
+      const bodies = msgs.map(m => m.role === "user" ? `<div class="tc-b me">${esc(m.text)}</div>` : `<div class="tc-b them">${esc(m.text)}</div>`).join("") || `<div class="tc-empty">ابدأ الحديث مع ${esc(s.name)}</div>`;
+      return `<div class="tc"><div class="tc-head"><span class="tc-ava">${esc(s.initial || s.name.charAt(0))}</span><div><b>${esc(s.name)}</b><small>${esc(s.role)} · حديث خاص</small></div><button type="button" class="tc-x" id="roomBack">رجوع</button></div>
+        <div class="tc-msgs" id="roomMsgs">${bodies}</div>
+        <div class="tc-quick"><button type="button" data-room-sugg="${esc(s.id)}">💡 اطلب اقتراحاً</button><button type="button" id="roomClear">🗑 مسح الحديث</button></div>
+        <div class="tc-compose"><div class="tc-row"><textarea id="roomInput" rows="1" placeholder="اكتب رسالتك إلى ${esc(s.name)}…"></textarea><button type="button" class="tc-send" id="roomSend" ${groupBusy ? "disabled" : ""}>${groupBusy ? "…" : "➤"}</button></div></div></div>`;
     }
-    const g = (read(GROUP_STORE, []) || []).slice(-60);
-    const bubbles = g.map(m => {
-      if (m.role === "user") return `<div style="margin:10px 0;display:flex;justify-content:flex-start"><div style="max-width:88%;padding:10px 12px;border-radius:14px;background:#12243b;color:#fff;white-space:pre-wrap;line-height:1.8;font-size:13px">👤 ${esc(m.text)}</div></div>`;
-      const st = by[m.staff] || { color: "#12243b" };
-      return `<div style="margin:10px 0;display:flex;justify-content:flex-end;gap:8px"><div style="flex:0 0 auto;width:32px;height:32px;border-radius:50%;background:${esc(st.color)};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">${esc((m.staffName || "?").charAt(0))}</div><div style="max-width:82%;padding:10px 12px;border-radius:14px;background:${m.kind === "report" ? "#eef4ec" : "#f7f3ea"};color:#162335"><div style="font-size:11px;font-weight:700;color:#b98a2e;margin-bottom:4px">${esc(m.staffName || "")}${m.kind === "report" ? " · تقرير عمل" : ""}</div><div style="white-space:pre-wrap;line-height:1.8;font-size:13px">${esc(m.text)}</div></div></div>`;
-    }).join("") || '<div class="empty">القروب فاضي. اكتب رسالة للفريق، أو كلفهم بمهمة، أو اطلب منهم تقرير عمل.</div>';
-    const opts = activeStaff().map(s => `<option value="${esc(s.id)}">${esc(s.name)} — ${esc(s.short || s.role)}</option>`).join("");
-    const cards = staff.map(s => `<div class="list-item"><div class="list-item-head"><b>${esc(s.name)}</b><small>${esc(s.role)}</small><span class="spacer" style="flex:1"></span><button type="button" class="btn ghost sm" data-room-open="${esc(s.id)}">تكلم معه</button><button type="button" class="btn ghost sm" data-sugg-ask="${esc(s.id)}">اطلب اقتراحاً</button></div></div>`).join("");
+    const g = (read(GROUP_STORE, []) || []).slice(-80);
+    const bodies = tcBubbles(g, by);
     const sg = read(SUGG_STORE, []) || [];
     const suggHtml = sg.length ? sg.map(x => `<div class="list-item"><div class="list-item-head"><b>${esc(x.staffName || "")}</b><small>${fmtDate(x.at)}</small></div><div style="white-space:pre-wrap;font-size:13px;line-height:1.8;margin-top:4px">${esc(x.text)}</div></div>`).join("") : '<div class="empty">ما فيه اقتراحات محفوظة بعد. اضغط «اطلب اقتراحاً» على أي موظف.</div>';
-    return `<div class="section-title"><div><h2>قروب الفريق</h2><p>اكتب للفريق كله أو لموظف واحد. التكليف يروح للتنفيذ الفعلي عبر Ship ويوصلك الناتج على تيليجرام.</p></div></div>
-      <div class="card"><div class="card-head"><b>المحادثة الجماعية</b><span class="spacer"></span><button type="button" class="btn ghost sm" id="groupClear">مسح القروب</button></div>
-        <div id="groupMsgs" style="max-height:52vh;overflow:auto">${bubbles}</div>
-        <div class="grid" style="margin-top:10px">
-          <label class="field">الإرسال إلى<select id="groupTo"><option value="all">كل الفريق</option>${opts}</select></label>
-          <label class="field">نوع الرسالة<select id="groupKind"><option value="msg">رسالة عادية</option><option value="assign">📌 تكليف بمهمة (للتنفيذ)</option></select></label>
-        </div>
-        <div class="row" style="margin-top:8px"><textarea id="groupInput" rows="2" style="flex:1;padding:10px;border:1px solid #d8d2c4;border-radius:12px;font-family:inherit" placeholder="اكتب رسالتك أو التكليف…"></textarea><button type="button" class="btn gold" id="groupSend" ${groupBusy ? "disabled" : ""}>${groupBusy ? "يردون…" : "إرسال"}</button><button type="button" class="btn ghost" id="groupReport" ${groupBusy ? "disabled" : ""}>📋 طلب تقرير عمل</button></div>
-        <div class="list-actions" style="margin-top:6px"><button type="button" class="btn ghost sm" id="groupSuggBtn">💡 اطلب اقتراحاً من الكل</button></div>
-      </div>
+    const cards = staff.map(s => `<div class="list-item"><div class="list-item-head"><b>${esc(s.name)}</b><small>${esc(s.role)}</small><span class="spacer" style="flex:1"></span><button type="button" class="btn ghost sm" data-room-open="${esc(s.id)}">تكلم معه</button><button type="button" class="btn ghost sm" data-sugg-ask="${esc(s.id)}">اطلب اقتراحاً</button></div></div>`).join("");
+    const opts = activeStaff().map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
+    const chat = chatOpen ? `<div class="tc"><div class="tc-head"><span class="tc-ava">ف</span><div><b>قروب فريق Creative Media</b><small>${activeStaff().length} موظف · المدير طارق</small></div><button type="button" class="tc-x" id="groupClose">إغلاق</button></div>
+        <div class="tc-msgs" id="groupMsgs">${bodies || '<div class="tc-empty">اكتب رسالة للفريق، أو أرسلها كتكليف، أو اطلب منهم تقرير عمل.</div>'}</div>
+        <div class="tc-quick"><button type="button" id="groupReport" ${groupBusy ? "disabled" : ""}>📋 طلب تقرير عمل</button><button type="button" id="groupSuggBtn" ${groupBusy ? "disabled" : ""}>💡 اقتراح من الكل</button></div>
+        <div class="tc-compose">
+          <div class="tc-tools"><select id="groupTo"><option value="all">👥 كل الفريق</option>${opts}</select><label class="tc-chk"><input type="checkbox" id="groupAssign"> 📌 إرسال كتكليف</label></div>
+          <div class="tc-row"><textarea id="groupInput" rows="1" placeholder="اكتب رسالتك…"></textarea><button type="button" class="tc-send" id="groupSend" ${groupBusy ? "disabled" : ""}>${groupBusy ? "…" : "➤"}</button></div>
+        </div></div>` : "";
+    return `${chat}<div class="section-title"><div><h2>قروب الفريق</h2><p>محادثة جماعية مع كل الموظفين: رسائل، تكليفات للتنفيذ، وتقارير عمل.</p></div><span class="spacer"></span>${chatOpen ? "" : '<button type="button" class="btn gold sm" id="groupOpen">فتح القروب</button>'}</div>
       <div class="card"><div class="card-head"><b>اقتراحات الموظفين</b></div>${suggHtml}</div>
       <div class="card"><div class="card-head"><b>الحديث مع الموظفين (خاص)</b></div>${cards}</div>`;
   }
   function wireTeam() {
     const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
     const curTo = () => ($("#groupTo") ? $("#groupTo").value : "all");
+    const toBottom = () => { ["#groupMsgs", "#roomMsgs"].forEach(s => { const m = $(s); if (m) m.scrollTop = m.scrollHeight; }); };
+    toBottom();
+    on("#groupOpen", "click", () => { chatOpen = true; render("team"); });
+    on("#groupClose", "click", () => { chatOpen = false; render("team"); });
     on("#groupSend", "click", () => {
       const inp = $("#groupInput"); const text = inp ? inp.value.trim() : ""; if (!text) { toast("اكتب الرسالة أولاً"); return; }
-      const kind = $("#groupKind") ? $("#groupKind").value : "msg"; const to = curTo();
+      const isAssign = $("#groupAssign") && $("#groupAssign").checked; const to = curTo();
       if (groupBusy) return;
-      inp.value = "";
-      if (kind === "assign") assignFromGroup(text, to); else sendGroupMessage(text, to);
+      inp.value = ""; groupBusy = true;
+      if (isAssign) assignFromGroup(text, to); else sendGroupMessage(text, to);
     });
+    on("#groupInput", "keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); const b = $("#groupSend"); if (b) b.click(); } });
     on("#groupReport", "click", () => { if (groupBusy) return; sendGroupReport(curTo()); });
     on("#groupSuggBtn", "click", async () => {
       if (groupBusy) return;
       await sendGroupMessage("كل واحد فيكم يعطينا اقتراحاً واحداً عملياً ومختصراً يطوّر شغلنا أو يزيد رضا العملاء.", "all");
       activeStaff().forEach(s => {
-        const g = read(GROUP_STORE, []) || [];
-        const last = g.slice().reverse().find(x => x.role === "staff" && x.staff === s.id && x.kind === "msg");
+        const gg = read(GROUP_STORE, []) || [];
+        const last = gg.slice().reverse().find(x => x.role === "staff" && x.staff === s.id && x.kind === "msg");
         if (!last) return;
         const sg = read(SUGG_STORE, []) || [];
         if (sg.some(x => x.ref === last.id)) return;
@@ -811,7 +818,6 @@
       });
       refreshTeam();
     });
-    on("#groupClear", "click", () => { if (!confirm("مسح كل رسائل القروب؟")) return; write(GROUP_STORE, []); render("team"); });
     document.querySelectorAll("[data-room-open]").forEach(b => b.addEventListener("click", () => { roomStaff = b.dataset.roomOpen; render("team"); }));
     document.querySelectorAll("[data-sugg-ask]").forEach(b => b.addEventListener("click", () => { const s = getStaff().find(x => x.id === b.dataset.suggAsk); if (s) askSuggestion(s); toast("جاري طلب اقتراح من " + s.name + "…"); }));
     on("#roomBack", "click", () => { roomStaff = null; render("team"); });
@@ -820,8 +826,9 @@
     on("#roomSend", "click", () => {
       const inp = $("#roomInput"); const text = inp ? inp.value.trim() : ""; if (!text || groupBusy) return;
       const s = getStaff().find(x => x.id === roomStaff); if (!s) return;
-      groupBusy = true; sendRoomMessage(s, text).finally(() => { groupBusy = false; refreshTeam(); });
+      inp.value = ""; groupBusy = true; refreshTeam(); sendRoomMessage(s, text).finally(() => { groupBusy = false; refreshTeam(); });
     });
+    on("#roomInput", "keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); const b = $("#roomSend"); if (b) b.click(); } });
   }
 
   /* ---------- Router ---------- */
