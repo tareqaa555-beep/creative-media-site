@@ -100,5 +100,18 @@
     "client": null,
     "images": [],
     "at": 1798166730000
+  },
+  {
+    "requestId": "r-1798166183018-qe3mdj",
+    "staff": "design",
+    "text": "تفضل شعار «عسل الجبل» من ياسر: جبل وقطرة عسل ونحلة بالبني والذهبي، PNG بخلفية شفافة.",
+    "client": null,
+    "images": [
+      {
+        "url": "https://raw.githubusercontent.com/tareqaa555-beep/creative-media-site/main/team-results/r-1798166183018-qe3mdj-1.png",
+        "name": "logo-asl-aljabal.png"
+      }
+    ],
+    "at": 1798166745000
   }
 ]
