@@ -1,4 +1,4 @@
-const CACHE='cm-team-v40';
+const CACHE='cm-team-v41';
 self.addEventListener('install',e=>{ self.skipWaiting(); });
 self.addEventListener('activate',e=>{ e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())); });
 self.addEventListener('fetch',e=>{
@@ -7,8 +7,8 @@ self.addEventListener('fetch',e=>{
     e.respondWith(fetch(req,{cache:'no-store'}).then(async res=>{
       try{
         let html=await res.text();
-        if(!html.includes('fix.css')) html=html.replace('</head>','<link rel="stylesheet" href="fix.css"><link rel="stylesheet" href="fix.css?v=2"></head>');
-        if(!html.includes('patch.js')) html=html.replace('</body>','<script src="prompt-patch.js"></script><script src="patch.js"></script></body>');
+        if(!html.includes('fix.css')) html=html.replace('</head>','<link rel="stylesheet" href="fix.css?v=3"></head>');
+        if(!html.includes('patch.js')) html=html.replace('</body>','<script src="prompt-patch.js"></script><script src="patch.js"></script><script src="postpatch.js"></script></body>');
         return new Response(html,{status:res.status,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
       }catch(err){ return res; }
     }).catch(()=>caches.match(req)));
