@@ -108,7 +108,7 @@
     try { return JSON.parse(localStorage.getItem("cm_team_settings") || "{}") || {}; } catch (e) { return {}; }
   }
   const STAFF_DEFAULT = [
-    { id: "design", name: "بالي", role: "تصميم البوسترات والفيديو", short: "تصميم البوسترات والفيديو", initial: "ب", color: "linear-gradient(135deg,#b98a2e,#d6a84a)", photo: "", direct: true },
+    { id: "design", name: "ياسر المقطري", role: "تصميم البوسترات والفيديو", short: "تصميم البوسترات والفيديو", initial: "ي", color: "linear-gradient(135deg,#b98a2e,#d6a84a)", photo: "", direct: true },
     { id: "content", name: "هدى الشامي", role: "البرمجة وتنفيذ المهام التقنية والمحتوى", short: "البرمجة والمحتوى", initial: "ه", color: "linear-gradient(135deg,#8b4a5c,#c07f8f)", photo: "avatars/huda.jpg", direct: true },
     { id: "hyv", name: "انتصار معياد", role: "السكرتارية والمواعيد", short: "السكرتارية والمواعيد", initial: "ا", color: "linear-gradient(135deg,#b98a2e,#6b4f1d)", photo: "", direct: true },
     { id: "tech", name: "فؤاد الحداد", role: "الرفع والنشر والتدقيق وتجربة العمل", short: "تنفيذ وتدقيق", initial: "ف", color: "linear-gradient(135deg,#28457a,#5379bc)", photo: "avatars/fouad.jpg", direct: true },
@@ -1579,8 +1579,8 @@
   function wantsExecution(text) { return EXEC_INTENT.test(String(text || "")); }
   const EXEC_STAFF = { design: true, content: true, tech: true };
   function execRoleOf(id) { return id === "design" ? "design" : (id === "tech" ? "tech" : "content"); }
-  function execTitleOf(id) { return id === "design" ? "تصميم بوستر — بالي" : "طلب تنفيذ — " + (byId[id] ? byId[id].name : id); }
-  function execNoteOf(id) { return id === "design" ? "\n\n---\n🎨 بالي جالس يصمم لك الحين، بيوصلك التصميم هنا في المحادثة أول ما يجهز." : (id === "content" ? "\n\n---\n💻 هدى جالسة تنفذ طلبك، وفؤاد يراجعه ويجربه قبل يوصلك." : "\n\n---\n🛠️ فؤاد جالس ينفذ طلبك ويتأكد إنه شغال، بيوصلك هنا أول ما يجهز."); }
+  function execTitleOf(id) { return id === "design" ? "تصميم بوستر — " + (byId[id] ? byId[id].name : "") : "طلب تنفيذ — " + (byId[id] ? byId[id].name : id); }
+  function execNoteOf(id) { return id === "design" ? "\n\n---\n🎨 ياسر جالس يصمم لك الحين، بيوصلك التصميم هنا في المحادثة أول ما يجهز." : (id === "content" ? "\n\n---\n💻 هدى جالسة تنفذ طلبك، وفؤاد يراجعه ويجربه قبل يوصلك." : "\n\n---\n🛠️ فؤاد جالس ينفذ طلبك ويتأكد إنه شغال، بيوصلك هنا أول ما يجهز."); }
   async function runDirectTeam({ query, directStaff, bubbleEl, files }) {
     const history = getHistoricalContext(6);
     const images = (files || []).filter(f => f && f.dataUrl);
@@ -2115,7 +2115,7 @@
       bubble.querySelector("[data-chat-png]").addEventListener("click", () => { state.posterSvg = svg; downloadPosterPng(); });
       bubble.querySelector("[data-chat-svg]").addEventListener("click", () => { state.posterSvg = svg; downloadPosterSvg(); });
       bubble.querySelector("[data-chat-edit]").addEventListener("click", () => openImage(title));
-      finalizeAssistantMessage(bubbleEl, "بوستر جاهز: " + title + "\nصممه بالي — Creative Media", staff);
+      finalizeAssistantMessage(bubbleEl, "بوستر جاهز: " + title + "\nصممه ياسر المقطري — Creative Media", staff);
       wireAssistantActions(bubbleEl.querySelector(".msg-actions"), "بوستر جاهز: " + title, staff);
       wireRating(bubbleEl, staff);
       state.messages.push({ id: "u-" + Date.now(), role: "user", text, at: Date.now() });
