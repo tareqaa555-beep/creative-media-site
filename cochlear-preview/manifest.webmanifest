@@ -1,0 +1,14 @@
+{
+  "name": "منظومة زارعي القوقعة | مستشفى البلعسي",
+  "short_name": "قوقعة البلعسي",
+  "description": "منظومة الرعاية الذكية والتأهيل السمعي ومتابعة مرضى زراعة القوقعة",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f8fa",
+  "theme_color": "#00A4A3",
+  "icons": [
+    { "src": "./logo.png", "sizes": "960x290", "type": "image/png", "purpose": "any" }
+  ]
+}
