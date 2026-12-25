@@ -1742,8 +1742,8 @@
   }
 
   const PACKAGES = [
-    { re: /تطبيق|موبايل|اندرويد|أندرويد|ios|موقع|متجر|نظام|لوحة تحكم|برمج/, name: "باقة الحلول التقنية", desc: "تطبيق أو موقع + لوحة تحكم + تدريب ودعم فني", price: "تبدأ من 250 ألف ريال" },
-    { re: /حملة|إعلان|اعلان|تسويق|مبيعات|ترويج/, name: "باقة الحملة المتكاملة", desc: "خطة إعلانية + تصاميم + محتوى + متابعة نتائج", price: "تبدأ من 120 ألف ريال" },
+    { re: /تطبيق|موبايل|اندرويد|أندرويد|ios|موقع إلكتروني|ويب|متجر إلكتروني|نظام|لوحة تحكم|برمج/, name: "باقة الحلول التقنية", desc: "تطبيق أو موقع + لوحة تحكم + تدريب ودعم فني", price: "تبدأ من 250 ألف ريال" },
+    { re: /حملة|إعلان|اعلان|تسويق|مبيعات|ترويج|زباين|زبائن|عملاء جدد|كيف أجيب/, name: "باقة الحملة المتكاملة", desc: "خطة إعلانية + تصاميم + محتوى + متابعة نتائج", price: "تبدأ من 120 ألف ريال" },
     { re: /هوية|شعار|لوقو|بوستر|تصميم|بروفايل/, name: "باقة الهوية البصرية", desc: "شعار + ألوان وخطوط + تطبيقات جاهزة للسوشيال", price: "تبدأ من 80 ألف ريال" },
     { re: /محتوى|منشور|كتابة|سكربت|مقال|خطة محتوى/, name: "باقة المحتوى الشهري", desc: "خطة محتوى + منشورات وتصاميم جاهزة كل شهر", price: "تبدأ من 60 ألف ريال" },
     { re: /نشر|سوشيال|انستقرام|فيسبوك|تيك|منصات|إدارة صفحة/, name: "باقة إدارة المنصات", desc: "جدول نشر + إدارة الصفحات + تقرير شهري", price: "تبدأ من 70 ألف ريال" }
@@ -1753,7 +1753,7 @@
     if (!el || el.querySelector(".upsell-chip")) return;
     if (document.body.classList.contains("client-mode")) {
       const userMsgC = [...state.messages].reverse().find(m => m.role === "user");
-      const pkgC = pickPackage((userMsgC ? userMsgC.text : "") + " " + replyText);
+      const pkgC = pickPackage(userMsgC ? userMsgC.text : "") || pickPackage(replyText);
       if (!pkgC) return;
       const divC = document.createElement("div");
       divC.className = "upsell-chip";
@@ -1764,7 +1764,7 @@
       return;
     }
     const userMsg = [...state.messages].reverse().find(m => m.role === "user");
-    const pkg = pickPackage((userMsg ? userMsg.text : "") + " " + replyText);
+    const pkg = pickPackage(userMsg ? userMsg.text : "") || pickPackage(replyText);
     if (!pkg) return;
     const div = document.createElement("div");
     div.className = "upsell-chip";
