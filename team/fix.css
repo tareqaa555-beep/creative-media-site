@@ -1,0 +1,6 @@
+/* keep the chat pane clear of the fixed header and floating toolbar */
+body.client-mode header, body.client-mode .topbar{position:relative!important}
+body.client-mode .chat, body.client-mode .chat-panel, body.client-mode .screen, body.client-mode main{padding-top:8px!important;margin-top:0!important}
+body.client-mode .messages{padding-top:64px!important}
+body.client-mode .composer{bottom:86px!important}
+body.client-mode .msg, body.client-mode .messages-inner{margin-top:0!important}
