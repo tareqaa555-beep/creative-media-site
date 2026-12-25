@@ -1001,7 +1001,7 @@
     enhanceMarkdown(bubble, rawText);
     wireAssistantActions(el.querySelector(".msg-actions"), rawText, staff);
     wireRating(el, staff);
-    addUpsellSuggestion(el, rawText);
+    addUpsellSuggestion(el, rawText, staff);
     saveClientProject();
     scrollBottom();
   }
@@ -1024,7 +1024,7 @@
     enhanceMarkdown(el.querySelector(".bubble"), msg.text);
     wireAssistantActions(el.querySelector(".msg-actions"), msg.text, staff);
     wireRating(el, staff);
-    addUpsellSuggestion(el, msg.text);
+    addUpsellSuggestion(el, msg.text, staff);
     inner.appendChild(el);
   }
 
@@ -1577,10 +1577,10 @@
   const CLIENT_RULES = "\n\nقواعد إلزامية: لا تخترع خصومات أو عروضاً أو أسعاراً أو منتجات لم يذكرها العميل؛ أي عرض أو خصم تذكره يكون اقتراحاً واضحاً يحتاج موافقة العميل. إذا نوع النشاط غير واضح اسأل عنه قبل افتراض أصناف مثل القهوة أو الفطور. ردك موجّه للعميل مباشرة، فاقترح عليه ما يناسب طلبه بصيغة عرض واضح.";
   const EXEC_INTENT = /(^|\s)(سوي|سوّي|سو|نفّذ|نفذ|جهّز|جهز|اعمل|اعملي|اعمللي|صمّم|صمم|ولّد|ولد|اكتب|ابني|ابنِ|أنشئ|انشئ|انشر|أرسل|ارسل|ذكّرني|ذكرني|رتّب|رتب|خطّط|خطط|عدّل|عدل|حدّث|طوّر|طور|حضّر|حضر|أضف|اضف|احذف|انقل|ارفع|ابعت|ابعث|سجّل|سجل|فعّل|فعل|غيّر|غير)(\s|$)/;
   function wantsExecution(text) { return EXEC_INTENT.test(String(text || "")); }
-  const EXEC_STAFF = { design: true, content: true, tech: true };
-  function execRoleOf(id) { return id === "design" ? "design" : (id === "tech" ? "tech" : "content"); }
-  function execTitleOf(id) { return id === "design" ? "تصميم بوستر — " + (byId[id] ? byId[id].name : "") : "طلب تنفيذ — " + (byId[id] ? byId[id].name : id); }
-  function execNoteOf(id) { return id === "design" ? "\n\n---\n🎨 ياسر جالس يصمم لك الحين، بيوصلك التصميم هنا في المحادثة أول ما يجهز." : (id === "content" ? "\n\n---\n💻 هدى جالسة تنفذ طلبك، وفؤاد يراجعه ويجربه قبل يوصلك." : "\n\n---\n🛠️ فؤاد جالس ينفذ طلبك ويتأكد إنه شغال، بيوصلك هنا أول ما يجهز."); }
+  const EXEC_STAFF = { design: true, content: true, tech: true, hyv: true };
+  function execRoleOf(id) { return id === "design" ? "design" : (id === "tech" ? "tech" : (id === "hyv" ? "hyv" : "content")); }
+  function execTitleOf(id) { return id === "design" ? "تصميم بوستر — " + (byId[id] ? byId[id].name : "") : (id === "hyv" ? "حجز موعد — " + (byId[id] ? byId[id].name : id) : "طلب تنفيذ — " + (byId[id] ? byId[id].name : id)); }
+  function execNoteOf(id) { return id === "design" ? "\n\n---\n🎨 ياسر جالس يصمم لك الحين، بيوصلك التصميم هنا في المحادثة أول ما يجهز." : (id === "hyv" ? "\n\n---\n📅 انتصار تسجّل موعدك الحين، بيتأكد وبتوصلك رسالة التوضيح هنا." : (id === "content" ? "\n\n---\n💻 هدى جالسة تنفذ طلبك، وفؤاد يراجعه ويجربه قبل يوصلك." : "\n\n---\n🛠️ فؤاد جالس ينفذ طلبك ويتأكد إنه شغال، بيوصلك هنا أول ما يجهز.")); }
   async function runDirectTeam({ query, directStaff, bubbleEl, files }) {
     const history = getHistoricalContext(6);
     const images = (files || []).filter(f => f && f.dataUrl);
@@ -1862,8 +1862,9 @@
     { re: /نشر|سوشيال|انستقرام|فيسبوك|تيك|منصات|إدارة صفحة/, name: "باقة إدارة المنصات", desc: "جدول نشر + إدارة الصفحات + تقرير شهري", price: "تبدأ من 70 ألف ريال" }
   ];
   function pickPackage(text) { return PACKAGES.find(p => p.re.test(String(text || ""))) || null; }
-  function addUpsellSuggestion(el, replyText) {
+  function addUpsellSuggestion(el, replyText, staff) {
     if (!el || el.querySelector(".upsell-chip")) return;
+    if (staff && ["hyv", "design", "tech"].includes(staff.id)) return;
     if (document.body.classList.contains("client-mode")) {
       const userMsgC = [...state.messages].reverse().find(m => m.role === "user");
       const domUsersC = document.querySelectorAll("#messages .msg.user");
