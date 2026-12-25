@@ -11,7 +11,7 @@
   const STAFF_DEFAULT = [
     { id: "strategy", name: "سالم العزي", role: "المدير الإبداعي للاستراتيجية وخدمة العملاء", short: "الاستراتيجية وخدمة العملاء", color: "linear-gradient(135deg,#12243b,#2f527c)", photo: "avatars/salim.jpg" },
     { id: "content", name: "هدى الشامي", role: "كاتبة المحتوى والإعلانات", short: "كتابة المحتوى والإعلانات", color: "linear-gradient(135deg,#8b4a5c,#c07f8f)", photo: "avatars/huda.jpg" },
-    { id: "design", name: "ياسر المقطري", role: "مصمم البوسترات والفيديو", short: "تصميم البوسترات والفيديو", color: "linear-gradient(135deg,#b98a2e,#d6a84a)", photo: "avatars/yasser.jpg" },
+    { id: "design", name: "بالي", role: "تصميم البوسترات", short: "تصميم البوسترات", color: "linear-gradient(135deg,#b98a2e,#d6a84a)", photo: "avatars/yasser.jpg" },
     { id: "publish", name: "منى الحكيمي", role: "مسؤولة النشر على المنصات", short: "نشر المحتوى على المنصات", color: "linear-gradient(135deg,#305c63,#57949d)", photo: "avatars/mona.jpg" },
     { id: "tech", name: "فؤاد الحداد", role: "مطوّر التطبيقات والأنظمة", short: "برمجة التطبيقات والأنظمة", color: "linear-gradient(135deg,#28457a,#5379bc)", photo: "avatars/fouad.jpg" },
     { id: "internal", name: "نجيب الشيباني", role: "المساعد الداخلي للفريق", short: "المساعد الداخلي للفريق", color: "linear-gradient(135deg,#46613f,#7c9c70)", photo: "avatars/najib.jpg" },
@@ -694,7 +694,7 @@
     const prevCtx = (read(GROUP_STORE, []) || []).filter(x => x.role === "user").slice(-6).map(x => String(x.text || "").replace(/^📌 تكليف: /, "")).join("\n---\n");
     pushGroup({ id: "g-" + Date.now(), role: "user", text, at: Date.now(), kind: "msg", to: targetId || "all" });
     if (looksImage(text) && (!targetId || targetId === "all" || targetId === "design")) {
-      pushGroup({ id: "g-" + Date.now() + "-design", role: "staff", staff: "design", staffName: "ياسر المقطري", text: "🎨 جهزت لك الصورة:", img: imgUrl(text), at: Date.now(), kind: "image" });
+      pushGroup({ id: "g-" + Date.now() + "-design", role: "staff", staff: "design", staffName: "بالي", text: "🎨 جهزت لك الصورة:", img: imgUrl(text), at: Date.now(), kind: "image" });
       if (looksExec(text)) await dispatchExec(text, targetId, prevCtx, true);
       groupBusy = false; refreshTeam(); return;
     }

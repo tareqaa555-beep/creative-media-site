@@ -44,6 +44,38 @@
     scrollBottom();
     toast("وصل الناتج النهائي لطلبك ✅");
   }
+  const ROLE_SCOPE = {
+    design: /(صور|صورة|بوستر|بوسترات|شعار|لوجو|لوقو|تصميم|تصاميم|صمم|صمّم|جرافيك|فيديو|موشن|غلاف|بنر|بروشور|كارت|فلاير|بوست)/,
+    content: /(اكتب|كتابة|منشور|منشورات|كابشن|نص|نصوص|سكربت|مقال|محتوى|عبارة|وصف)/,
+    strategy: /(خطة|استراتيجية|حملة|تحليل|دراسة|تسعير|بريف|هوية|عرض تقديمي|جمهور|سوق)/,
+    publish: /(انشر|نشر|جدول نشر|منصات|انستقرام|فيسبوك|تيك توك|حساب|ممول|إعلان ممول)/,
+    tech: /(تطبيق|موقع|برمجة|نظام|متجر|apk|صفحة|لوحة تحكم|api|قاعدة بيانات|سيرفر|هوست)/,
+    internal: /(تقرير|تنظيم|متابعة|مهمة|مهام|أرشفة|تنسيق|ملف)/,
+    hyv: /(تذكير|ذكرني|موعد|اجتماع|تقويم|مواعيد|جدول أعمال|احجز)/,
+    ship: /(.+)/
+  };
+  function roleAllows(roleId, text) {
+    if (roleId === "ship") return true;
+    if (roleId === "review" || roleId === "intake") return false;
+    const re = ROLE_SCOPE[roleId];
+    return re ? re.test(String(text || "")) : true;
+  }
+  function suggestRole(text) {
+    const order = ["design", "content", "publish", "tech", "hyv", "internal", "strategy"];
+    for (const id of order) { if (ROLE_SCOPE[id].test(String(text || ""))) return id; }
+    return "strategy";
+  }
+  async function requestPallyPoster(queryText) {
+    const prof = getClientProfile();
+    const cleanReq = String(queryText || "").replace(/^\[ملف العميل:[^\n]*\]\n/, "").replace(/^\[طلب مباشر:[^\n]*\]\n/, "").replace(/^طلب العميل:\s*/, "");
+    const rid = newRequestId();
+    const res = await fetch(SHIP_HOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestId: rid, title: "تصميم بوستر — بالي", role: "design", staff: "بالي", request: cleanReq, brief: "طلب تصميم من العميل عبر تطبيق الفريق.", plan: "", final: "", client: prof && prof.name ? prof.name : "" }) });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    rememberPendingShip(rid, "design");
+    watchShipResult(rid, byId.design);
+    return rid;
+  }
+  const POSTER_WORD_RE = /(بوستر|بوست|صورة|صور|شعار|تصميم|لوجو|لوقو|غلاف|بروشور|كارت|فلاير|بنر)/;
   function resumePendingShip() {
     getPendingShip().forEach(x => { if (x && x.rid) watchShipResult(x.rid, byId[x.staff]); });
   }
@@ -88,7 +120,7 @@
   const STAFF_DEFAULT = [
     { id: "strategy", name: "سالم العزي", role: "المدير الإبداعي للاستراتيجية وخدمة العملاء", short: "الاستراتيجية وخدمة العملاء", initial: "س", color: "linear-gradient(135deg,#12243b,#2f527c)", photo: "avatars/salim.jpg", direct: true },
     { id: "content", name: "هدى الشامي", role: "كاتبة المحتوى والإعلانات", short: "كتابة المحتوى والإعلانات", initial: "ه", color: "linear-gradient(135deg,#8b4a5c,#c07f8f)", photo: "avatars/huda.jpg", direct: true },
-    { id: "design", name: "ياسر المقطري", role: "مصمم البوسترات والفيديو", short: "تصميم البوسترات والفيديو", initial: "ي", color: "linear-gradient(135deg,#b98a2e,#d6a84a)", photo: "avatars/yasser.jpg", direct: true },
+    { id: "design", name: "بالي", role: "تصميم البوسترات", short: "تصميم البوسترات", initial: "ب", color: "linear-gradient(135deg,#b98a2e,#d6a84a)", photo: "", direct: true },
     { id: "publish", name: "منى الحكيمي", role: "مسؤولة النشر على المنصات", short: "نشر المحتوى على المنصات", initial: "م", color: "linear-gradient(135deg,#305c63,#57949d)", photo: "avatars/mona.jpg", direct: true },
     { id: "tech", name: "فؤاد الحداد", role: "مطوّر التطبيقات والأنظمة", short: "برمجة التطبيقات والأنظمة", initial: "ف", color: "linear-gradient(135deg,#28457a,#5379bc)", photo: "avatars/fouad.jpg", direct: true },
     { id: "internal", name: "نجيب الشيباني", role: "المساعد الداخلي للفريق", short: "المساعد الداخلي للفريق", initial: "ن", color: "linear-gradient(135deg,#46613f,#7c9c70)", photo: "avatars/najib.jpg", direct: true },
@@ -922,6 +954,84 @@
     }
   }
 
+  function wireAssis--- */
+  function scrollBottom(smooth = true) {
+    els.messages.scrollTo({ top: els.messages.scrollHeight + 400, behavior: smooth ? "smooth" : "auto" });
+  }
+
+  function hideWelcome() { if (els.welcome) els.welcome.style.display = "none"; }
+  function showWelcome() {
+    if (els.welcome) els.welcome.style.display = "";
+    els.messages.querySelectorAll(".msg").forEach(m => m.remove());
+  }
+
+  function addUserMessage(text, files = []) {
+    hideWelcome();
+    let inner = getMessagesInner();
+    const el = document.createElement("div");
+    el.className = "msg user";
+    const fileHtml = files.length ? `<div class="msg-files">${files.map(f => `<span class="msg-file-chip">${escapeHtml(f.name)}</span>`).join("")}</div>` : "";
+    el.innerHTML = `
+      <div class="msg-col">
+        <div class="bubble">${fileHtml}${escapeHtml(text).replace(/\n/g, "<br>")}</div>
+      </div>`;
+    inner.appendChild(el);
+    scrollBottom();
+  }
+
+  function getMessagesInner() {
+    let inner = els.messages.querySelector(".messages-inner");
+    if (!inner) {
+      inner = document.createElement("div");
+      inner.className = "messages-inner";
+      els.messages.appendChild(inner);
+    }
+    return inner;
+  }
+
+  function createAssistantMessage(staff) {
+    hideWelcome();
+    const inner = getMessagesInner();
+    const el = document.createElement("div");
+    el.className = "msg assistant";
+    const s = staff || byId.intake;
+    el.dataset.staff = s.id;
+    el.innerHTML = `
+      ${avatarHTML(s, "assistant-avatar")}
+      <div class="msg-col">
+        <div class="msg-name"><b>${escapeHtml(s.name)}</b><span>${escapeHtml(s.role)}</span></div>
+        <div class="bubble">
+          <div class="typing-line"><span class="typing-dots"><i></i><i></i><i></i></span><span class="typing-text">${escapeHtml(s.name)} يكتب…</span></div>
+        </div>
+        <div class="msg-actions" style="display:none"></div>
+      </div>`;
+    inner.appendChild(el);
+    scrollBottom();
+    return el;
+  }
+
+  function setBubbleStaff(el, staff, typing = false) {
+    if (!staff) return;
+    el.dataset.staff = staff.id;
+    const avatarWrap = el.querySelector(".assistant-avatar");
+    if (avatarWrap) {
+      avatarWrap.style.background = staff.color;
+      avatarWrap.innerHTML = staff.photo ? `<img src="${escapeHtml(staff.photo)}" alt="${escapeHtml(staff.name)}" onerror="this.remove()">` : escapeHtml(staff.initial);
+    }
+    const nameEl = el.querySelector(".msg-name b");
+    const roleEl = el.querySelector(".msg-name span");
+    if (nameEl) nameEl.textContent = staff.name;
+    if (roleEl) roleEl.textContent = staff.role;
+    const typingText = el.querySelector(".typing-text");
+    if (typingText) typingText.textContent = typing ? `${staff.name} يكتب…` : staff.name;
+    if (typing) {
+      const bubble = el.querySelector(".bubble");
+      if (!bubble.dataset.hasContent) {
+        bubble.innerHTML = `<div class="typing-line"><span class="typing-dots"><i></i><i></i><i></i></span><span class="typing-text">${escapeHtml(staff.name)} يكتب…</span></div>`;
+      }
+    }
+  }
+
   function wireAssistantActions(actions, rawText, staff) {
     if (!actions) return;
     actions.style.display = "flex";
@@ -1445,7 +1555,7 @@
       return text;
     }
   }
-    const ROUTER_PROMPT = "أنت موزّع طلبات فريق كريتيف ميديا. حوّل الطلب للموظف الأقدر على تنفيذه فعلياً حسب قدراته:\n- strategy (سالم العزي): الخطط، الحملات، العروض والأسعار، ردود العملاء، الاستشارات، التقارير. لا يبني ولا ينشر.\n- content (هدى الشامي): نصوص المنشورات والإعلانات والسكربتات والرسائل النصية. لا تصاميم ولا نشر.\n- design (ياسر المقطري): البوسترات والصور والهوية البصرية والفيديو والموشن، توليد الصور وتعديلها.\n- publish (منى الحكيمي): جداول النشر، اختيار المنصات والتوقيت، إدارة صفحات التواصل.\n- tech (فؤاد الحداد): بناء المواقع والصفحات والتطبيقات والأنظمة والأكواد والأتمتة وأي طلب HTML/برمجة.\n- internal (نجيب الشيباني): المهام الداخلية، تنظيم الفريق، متابعة العملاء، التقارير الدورية.\n- hyv (انتصار معياد): المواعيد، التذكيرات، الحجوزات، الرسائل والمتابعات الشخصية.\n- ship (بشير العمراني): التنفيذ الفعلي عبر Ship عندما يطلب العميل تنفيذاً صريحاً يحتاج أدوات (بناء شيء ونشره، إرسال، توليد ملف/صورة جاهزة) ولا يحدد موظفاً.\nقاعدة: صفحة ويب أو موقع أو أداة أو كود = tech ولو ذُكر التصميم. صورة أو بوستر = design ولو ذُكرت الحملة. إذا طلب العميل موظفاً بالاسم استخدمه هو.\nأجب بكلمة واحدة فقط: معرف القسم بالإنجليزي دون أي شرح.";
+    const ROUTER_PROMPT = "أنت موزّع طلبات فريق كريتيف ميديا. حوّل الطلب للموظف الأقدر على تنفيذه فعلياً حسب قدراته:\n- strategy (سالم العزي): الخطط، الحملات، العروض والأسعار، ردود العملاء، الاستشارات، التقارير. لا يبني ولا ينشر.\n- content (هدى الشامي): نصوص المنشورات والإعلانات والسكربتات والرسائل النصية. لا تصاميم ولا نشر.\n- design (بالي): البوسترات والصور والهوية البصرية والفيديو والموشن، توليد الصور وتعديلها.\n- publish (منى الحكيمي): جداول النشر، اختيار المنصات والتوقيت، إدارة صفحات التواصل.\n- tech (فؤاد الحداد): بناء المواقع والصفحات والتطبيقات والأنظمة والأكواد والأتمتة وأي طلب HTML/برمجة.\n- internal (نجيب الشيباني): المهام الداخلية، تنظيم الفريق، متابعة العملاء، التقارير الدورية.\n- hyv (انتصار معياد): المواعيد، التذكيرات، الحجوزات، الرسائل والمتابعات الشخصية.\n- ship (بشير العمراني): التنفيذ الفعلي عبر Ship عندما يطلب العميل تنفيذاً صريحاً يحتاج أدوات (بناء شيء ونشره، إرسال، توليد ملف/صورة جاهزة) ولا يحدد موظفاً.\nقاعدة: صفحة ويب أو موقع أو أداة أو كود = tech ولو ذُكر التصميم. صورة أو بوستر = design ولو ذُكرت الحملة. إذا طلب العميل موظفاً بالاسم استخدمه هو.\nأجب بكلمة واحدة فقط: معرف القسم بالإنجليزي دون أي شرح.";
   function getGeminiKey() { return (localStorage.getItem("cm_gemini_key") || "").trim() || ((CFG.geminiKey || "") + "").trim(); }
   function readFileDataURL(file) {
     return new Promise((resolve, reject) => {
@@ -1558,18 +1668,13 @@
       const specUser = "قاعدة معرفة كريتيف ميديا:\n" + kb2 + "\n\n" + query + filesNote(files);
       const text = await streamReply({ system: specPrompt, history, userText: specUser, images, temperature: 0.7 }, bubbleEl);
       let dispatchNote = "";
-      if (wantsExecution(query) && directStaff.id !== "intake" && directStaff.id !== "review") {
-        try {
-          const prof = getClientProfile();
-          const cleanReq = query.replace(/^\[ملف العميل:[^\n]*\]\n/, "").replace(/^\[طلب مباشر:[^\n]*\]\n/, "");
-          const rid = newRequestId();
-          const res = await fetch(SHIP_HOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestId: rid, title: "طلب تنفيذ — " + directStaff.short, role: directStaff.id, staff: directStaff.name, request: cleanReq.replace(/^طلب العميل:\s*/, ""), brief: "طلب مباشر من العميل إلى " + directStaff.name + ".", plan: text, final: text, client: prof && prof.name ? prof.name : "" }) });
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          rememberPendingShip(rid, directStaff.id);
-          watchShipResult(rid, directStaff);
-          dispatchNote = "\n\n---\n✅ " + directStaff.name + " رفع الطلب للتنفيذ الفعلي عبر Ship، ويصلك الناتج هنا في المحادثة مباشرة.";
-        } catch (e) {
-          dispatchNote = "\n\n---\n⚠️ تعذر رفع الطلب للتنفيذ الآن. حاول مرة أخرى بعد قليل.";
+      if (directStaff.id !== "intake" && directStaff.id !== "review") {
+        const execStaff = roleAllows(directStaff.id, query) ? directStaff : byId[suggestRole(query)];
+        if (execStaff && execStaff.id !== directStaff.id) {
+          dispatchNote = "\n\n---\n↪️ هذا الطلب من اختصاص " + execStaff.name + " (" + execStaff.short + ")، حوّل طلبك له وينفذه لك مباشرة.";
+        } else if (execStaff && execStaff.id === "design" && (wantsExecution(query) || POSTER_WORD_RE.test(query))) {
+          try { await requestPallyPoster(query); dispatchNote = "\n\n---\n🎨 " + execStaff.name + " جالس يصمم لك الحين، بيوصلك التصميم هنا في المحادثة أول ما يجهز."; }
+          catch (e) { dispatchNote = "\n\n---\n⚠️ تعذر الوصول لبالي الحين، حاول مرة ثانية بعد قليل."; }
         }
       }
       finalizeAssistantMessage(bubbleEl, text + dispatchNote, directStaff);
@@ -1608,19 +1713,13 @@
     const finalText = await geminiCall({ system: revPrompt, userText: revUser, temperature: 0.5 });
     setBubbleStaff(bubbleEl, byId.review, false);
     let dispatchNote = "";
-    const shouldExec = targetId === "ship" || wantsExecution(query);
-    if (shouldExec && targetId !== "intake" && targetId !== "review") {
-      try {
-        const prof = getClientProfile();
-        const cleanReq = query.replace(/^\[ملف العميل:[^\n]*\]\n/, "").replace(/^\[طلب مباشر:[^\n]*\]\n/, "");
-        const rid = newRequestId();
-        const res = await fetch(SHIP_HOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestId: rid, title: "طلب تنفيذ — " + target.short, role: targetId, staff: target.name, request: cleanReq, brief: briefText, plan: draft, final: finalText, client: prof && prof.name ? prof.name : "" }) });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        rememberPendingShip(rid, targetId);
-        watchShipResult(rid, target);
-        dispatchNote = "\n\n---\n✅ " + target.name + " رفع الطلب للتنفيذ الفعلي عبر Ship، ويصلك الناتج هنا في المحادثة مباشرة.";
-      } catch (e) {
-        dispatchNote = "\n\n---\n⚠️ تعذر رفع الطلب للتنفيذ الآن. حاول مرة أخرى بعد قليل.";
+    if (targetId !== "intake" && targetId !== "review") {
+      const rightStaff = roleAllows(targetId, query) ? target : byId[suggestRole(query)];
+      if (rightStaff && rightStaff.id !== targetId) {
+        dispatchNote = "\n\n---\n↪️ هذا الطلب من اختصاص " + rightStaff.name + " (" + rightStaff.short + ")، حوّل طلبك له وينفذه لك مباشرة.";
+      } else if (rightStaff && rightStaff.id === "design" && (wantsExecution(query) || POSTER_WORD_RE.test(query))) {
+        try { await requestPallyPoster(query); dispatchNote = "\n\n---\n🎨 " + rightStaff.name + " جالس يصمم لك الحين، بيوصلك التصميم هنا في المحادثة أول ما يجهز."; }
+        catch (e) { dispatchNote = "\n\n---\n⚠️ تعذر الوصول لبالي الحين، حاول مرة ثانية بعد قليل."; }
       }
     }
     finalizeAssistantMessage(bubbleEl, finalText + dispatchNote, byId.review);
@@ -1631,7 +1730,7 @@
   async function sendMessage(text) {
     text = (text || "").trim();
     if (!text || state.busy) return;
-    if (isPosterRequest(text)) { await sendPosterInChat(text); return; }
+    /* التصميم صار على بالي عبر طلب التصميم، بدون توليد محلي */
     if (!navigator.onLine) {
       hideWelcome(); addUserMessage(text, []); els.input.value = ""; autoResize();
       queueMessage(text);
@@ -1997,6 +2096,84 @@
     const subLines = wrapAr(sub || "", 30);
     const titleSize = titleLines.length > 2 ? 68 : 84;
     const startY = 470 - (titleLines.length - 1) * 34;
+    const titleSvg = titleLines.map((l, i) => `<text x="540" y="${startY + i * (titleSize + 14)}" text-anchor="middle" f"• ردود الفريق: " + s.replies,
+      "• متوسط وقت الرد: " + (s.avgReplyMin === "—" ? "غير متوفر بعد" : s.avgReplyMin + " دقيقة"),
+      "• متوسط تقييم العملاء: " + s.avgRating + (s.avgRating === "—" ? "" : " من 5"),
+      "• الخدمات الأكثر طلباً: " + (topServices.length ? topServices.map(x => x[0] + " (" + x[1] + ")").join("، ") : "لا يوجد بعد"),
+      "• مهام منجزة: " + s.done + " | مهام مفتوحة: " + s.open,
+      "• عملاء يحتاجون متابعة (3 أيام): " + s.stale
+    ];
+    return lines.join("\n");
+  }
+  function sendWeeklyReport() {
+    const text = weeklyReportText();
+    localStorage.setItem(REPORT_STORE, String(Date.now()));
+    window.open("https://wa.me/967773201030?text=" + encodeURIComponent(text), "_blank", "noopener");
+    toast("فتحت واتساب بالتقرير الأسبوعي");
+  }
+  function checkWeeklyReport() {
+    const last = Number(localStorage.getItem(REPORT_STORE) || 0);
+    if (!last) { localStorage.setItem(REPORT_STORE, String(Date.now())); return; }
+    if (Date.now() - last >= 7 * 86400000) {
+      const today = new Date().toISOString().slice(0, 10);
+      if (localStorage.getItem("cm_team_report_day") !== today) {
+        localStorage.setItem("cm_team_report_day", today);
+        showLocalNotification("التقرير الأسبوعي جاهز", "افتح لوحة الإدارة واضغط إرسال التقرير الأسبوعي على واتساب");
+      }
+    }
+  }
+
+  const BACKUP_KEYS = [KEY_STORE, CONV_STORE, MSG_STORE, USER_STORE, LIB_STORE, STATUS_STORE, CLIENT_STORE, CHATS_STORE, RATINGS_STORE, TASKS_STORE, LEADS_STORE, REPORT_STORE, "cm_team_active_chat", "cm_team_upsells"];
+  function exportBackup() {
+    const data = { app: "creative-media-team", version: 1, exportedAt: new Date().toISOString(), data: {} };
+    BACKUP_KEYS.forEach(k => { const v = localStorage.getItem(k); if (v !== null) data.data[k] = v; });
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" });
+    downloadBlob(blob, "creative-media-team-backup-" + new Date().toISOString().slice(0, 10) + ".json");
+    toast("تم تصدير نسخة احتياطية بكل بياناتك");
+  }
+  function importBackupFile(file) {
+    if (!file) return;
+    file.text().then(raw => {
+      const parsed = JSON.parse(raw);
+      if (!parsed || parsed.app !== "creative-media-team" || !parsed.data) throw new Error("ملف نسخة غير صالح");
+      Object.keys(parsed.data).forEach(k => { if (BACKUP_KEYS.includes(k) || k.startsWith("cm_team_")) localStorage.setItem(k, parsed.data[k]); });
+      toast("تمت الاستعادة، جاري إعادة التحميل…");
+      setTimeout(() => location.reload(), 700);
+    }).catch(() => toast("تعذر قراءة الملف، اختر ملف النسخة الاحتياطية الصحيح"));
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  const POSTER_SCHEMES = {
+    navy: { a: "#0b1c33", b: "#1b3a66", accent: "#d6a84a", text: "#ffffff", sub: "#e8dfcc" },
+    dark: { a: "#0a0a0f", b: "#1b1b29", accent: "#e0b651", text: "#f8f2e4", sub: "#c9bfa8" },
+    green: { a: "#0d2b22", b: "#1d5541", accent: "#e0b651", text: "#ffffff", sub: "#d6eadf" },
+    light: { a: "#f7f2e8", b: "#efe6d3", accent: "#b98a2e", text: "#12243b", sub: "#4f5965" },
+    red: { a: "#3a0d12", b: "#6f1a23", accent: "#f0c05a", text: "#ffffff", sub: "#f3d9d0" }
+  };
+  function wrapAr(text, max) {
+    const words = String(text || "").trim().split(/\s+/).filter(Boolean);
+    const lines = []; let cur = "";
+    words.forEach(w => {
+      if (!cur) { cur = w; return; }
+      if ((cur + " " + w).length <= max) cur += " " + w;
+      else { lines.push(cur); cur = w; }
+    });
+    if (cur) lines.push(cur);
+    return lines.slice(0, 4);
+  }
+  function posterSvg(title, sub, phone, schemeName) {
+    const s = POSTER_SCHEMES[schemeName] || POSTER_SCHEMES.navy;
+    const titleLines = wrapAr(title || "Creative Media", 15);
+    const subLines = wrapAr(sub || "", 30);
+    const titleSize = titleLines.length > 2 ? 68 : 84;
+    const startY = 470 - (titleLines.length - 1) * 34;
     const titleSvg = titleLines.map((l, i) => `<text x="540" y="${startY + i * (titleSize + 14)}" text-anchor="middle" font-family="'Noto Kufi Arabic','Tajawal',Tahoma,sans-serif" font-size="${titleSize}" font-weight="800" fill="${s.text}" direction="rtl">${escapeHtml(l)}</text>`).join("");
     const subSvg = subLines.map((l, i) => `<text x="540" y="${760 + i * 42}" text-anchor="middle" font-family="'Tajawal','Segoe UI',Tahoma,sans-serif" font-size="32" font-weight="500" fill="${s.sub}" direction="rtl">${escapeHtml(l)}</text>`).join("");
     const ph = String(phone || "773201030").trim();
@@ -2072,7 +2249,7 @@
       bubble.querySelector("[data-chat-png]").addEventListener("click", () => { state.posterSvg = svg; downloadPosterPng(); });
       bubble.querySelector("[data-chat-svg]").addEventListener("click", () => { state.posterSvg = svg; downloadPosterSvg(); });
       bubble.querySelector("[data-chat-edit]").addEventListener("click", () => openImage(title));
-      finalizeAssistantMessage(bubbleEl, "بوستر جاهز: " + title + "\nصممه ياسر المقطري — Creative Media", staff);
+      finalizeAssistantMessage(bubbleEl, "بوستر جاهز: " + title + "\nصممه بالي — Creative Media", staff);
       wireAssistantActions(bubbleEl.querySelector(".msg-actions"), "بوستر جاهز: " + title, staff);
       wireRating(bubbleEl, staff);
       state.messages.push({ id: "u-" + Date.now(), role: "user", text, at: Date.now() });
@@ -2538,6 +2715,71 @@
         autoResize();
         sendMessage(text);
       });
+    });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+els.input.value.length;
+        const end = typeof els.input.selectionEnd === "number" ? els.input.selectionEnd : start;
+        els.input.value = els.input.value.slice(0, start) + txt + els.input.value.slice(end);
+        autoResize(); els.input.focus();
+        toast("تم اللصق");
+      } catch { toast("المتصفح منع القراءة من الحافظة، اضغط مطولاً في الحقل واختر لصق"); }
+    });
+    els.fileInput.addEventListener("change", async () => {
+      const files = Array.from(els.fileInput.files || []);
+      els.fileInput.value = "";
+      for (const f of files) {
+        if (state.attachments.length >= 3) { toast("الحد الأقصى 3 ملفات"); break; }
+        try {
+          toast(`جاري رفع ${f.name}…`);
+          const uploaded = await uploadFile(f);
+          state.attachments.push(uploaded);
+          renderAttachments();
+          toast(`تم إرفاق ${f.name}`);
+        } catch (err) {
+          toast(friendlyError(err.message || "فشل رفع الملف"));
+        }
+      }
+    });
+
+    // Close direct mode with Escape in input
+    els.input.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && state.activeDirect) {
+        state.activeDirect = null;
+        els.input.placeholder = "اكتب طلبك…";
+        updateDirectUI();
+        renderStaff();
+      }
+    });
+  }
+
+  function getSuggestions() {
+    const set = adminSettings();
+    return Array.isArray(set.suggestions) && set.suggestions.length ? set.suggestions : SUGGESTIONS;
+  }
+  function renderSuggestions() {
+    const list = getSuggestions();
+    els.suggestions.innerHTML = list.map(q =>
+      `<button type="button" class="suggestion"><span>${escapeHtml(q)}</span></button>`
+    ).join("");
+    els.suggestions.querySelectorAll("button").forEach((btn, i) => {
+      btn.addEventListener("click", () => {
+        const text = list[i];
+        if (!getKey() && !hasDirectKey()) { openSettings(); toast("أضف مفتاح تشغيل للوكلاء"); return; }
+        els.input.value = text;
+        autoResize();
+        sendMessage(text);
+      });
+    });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+);
     });
   }
 
