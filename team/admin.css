@@ -130,3 +130,6 @@ th{color:var(--navy);background:#fbf8f1;font-family:"Noto Kufi Arabic",sans-seri
 .tc-row textarea{flex:1 1 auto;min-height:44px;max-height:120px;resize:none;border:1px solid #d8d2c4;border-radius:22px;padding:10px 14px;font-family:inherit;font-size:14px;line-height:1.5;background:#f7f6f2;color:#162335}
 .tc-send{flex:0 0 auto;width:46px;height:46px;border-radius:50%;border:0;background:#b98a2e;color:#fff;font-size:18px;cursor:pointer}
 .tc-send:disabled{opacity:.5}
+.tc-b.img img{display:block;width:100%;max-width:320px;border-radius:12px;margin-top:6px;background:#eee}
+.tc-b.img .tc-img-acts{margin-top:6px}
+.tc-b.img a{color:#b98a2e;font-weight:700;font-size:12px}

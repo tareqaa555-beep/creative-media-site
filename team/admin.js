@@ -668,10 +668,37 @@
     const hist = groupHistory();
     try { return await roomModel(sys, hist, text, 700); } catch (e) { return "⚠️ تعذر رد " + s.name + " الآن (" + (e && e.message ? e.message : "خطأ") + ")."; }
   }
+  function looksExec(t) { return /(^|\s)(سوي|سوّي|سو|نفّذ|نفذ|جهّز|جهز|جهزوا|اعمل|اعملي|اعمللي|صمّم|صمم|صمموا|ولّد|ولد|اكتب|اكتبوا|ابني|ابنِ|أنشئ|انشئ|انشر|انشروا|أرسل|ارسل|ارسلو|رتّب|رتب|خطّط|خطط|عدّل|عدل|عدلوا|حدّث|حدث|طوّر|طور|حضّر|حضر|أضف|اضف|احذف|انقل|ارفع|ابعت|ابعث|سجّل|سجل|فعّل|فعل|غيّر|غير)(\s|$)/; }
+  async function dispatchExec(text, targetId, prevCtx, silent) {
+    const isAll = !targetId || targetId === "all";
+    const s = isAll ? null : activeStaff().find(x => x.id === targetId);
+    let ok = false;
+    try {
+      const payload = isAll
+        ? { kind: "assignment", source: "admin-group", title: text, note: "أمر تنفيذ من المدير في قروب الفريق", context: prevCtx || "", date: new Date().toISOString().slice(0, 10), role: "team", staff: "الفريق كله", staffRole: "كل الأقسام" }
+        : { kind: "assignment", source: "admin-group", title: text, note: "أمر تنفيذ من المدير في قروب الفريق", context: prevCtx || "", date: new Date().toISOString().slice(0, 10), role: s.id, staff: s.name, staffRole: s.short || s.role };
+      const res = await fetch(SHIP_HOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      ok = true;
+      const tasks = read("cm_team_tasks", []) || [];
+      const who = isAll ? activeStaff() : [s];
+      who.forEach(x => tasks.unshift({ id: "t-" + Date.now() + "-" + x.id, title: text, assignee: x.id, date: new Date().toISOString().slice(0, 10), time: "", note: "أمر من قروب الفريق", done: false, notified: false, createdAt: Date.now(), sent: "ok", sentAt: Date.now() }));
+      write("cm_team_tasks", tasks);
+    } catch (e) { ok = false; }
+    if (!silent) pushGroup({ id: "g-" + Date.now() + "-exec", role: "staff", staff: "ship", staffName: "بشير العمراني", text: ok ? "⚡ استلمنا الأمر ورفعناه للتنفيذ الفعلي عبر Ship. الناتج يوصلك على تيليجرام." : "⚠️ تعذر رفع الأمر للتنفيذ الآن.", at: Date.now(), kind: "msg" });
+    refreshTeam();
+  }
   async function sendGroupMessage(text, targetId) {
     const targets = targetId && targetId !== "all" ? activeStaff().filter(s => s.id === targetId) : activeStaff();
     groupBusy = true; refreshTeam();
+    const prevCtx = (read(GROUP_STORE, []) || []).filter(x => x.role === "user").slice(-6).map(x => String(x.text || "").replace(/^📌 تكليف: /, "")).join("\n---\n");
     pushGroup({ id: "g-" + Date.now(), role: "user", text, at: Date.now(), kind: "msg", to: targetId || "all" });
+    if (looksImage(text) && (!targetId || targetId === "all" || targetId === "design")) {
+      pushGroup({ id: "g-" + Date.now() + "-design", role: "staff", staff: "design", staffName: "ياسر المقطري", text: "🎨 جهزت لك الصورة:", img: imgUrl(text), at: Date.now(), kind: "image" });
+      if (looksExec(text)) await dispatchExec(text, targetId, prevCtx, true);
+      groupBusy = false; refreshTeam(); return;
+    }
+    if (looksExec(text)) await dispatchExec(text, targetId, prevCtx, false);
     text = "رسالة من المدير العام طارق إلى " + (targetId && targetId !== "all" ? "الموظف المذكور" : "كل الفريق") + ":\n" + text;
     await Promise.all(targets.map(async (s) => {
       const reply = await askOneInGroup(s, text);
@@ -736,8 +763,13 @@
   async function sendRoomMessage(s, text) {
     const rooms = read(ROOM_STORE, {}) || {};
     const history = rooms[s.id] || [];
+    if (s.id === "design" && looksImage(text)) {
+      rooms[s.id] = history.concat([{ role: "user", text, at: Date.now() }, { role: "assistant", text: "🎨 جهزت لك الصورة:", img: imgUrl(text), at: Date.now() }]);
+      write(ROOM_STORE, rooms); refreshTeam(); return;
+    }
     rooms[s.id] = history.concat([{ role: "user", text, at: Date.now() }]);
     write(ROOM_STORE, rooms); refreshTeam();
+    if (looksExec(text)) { await dispatchExec(text, s.id, "", true); rooms[s.id].push({ role: "assistant", text: "⚡ رفعت الأمر للتنفيذ الفعلي عبر Ship، الناتج يوصلك على تيليجرام.", at: Date.now() }); write(ROOM_STORE, rooms); refreshTeam(); }
     const kb = await loadTeamKB();
     const sys = await withSpec(staffSystem(s, ADMIN_ROOM_RULES, kb), s);
     let reply;
@@ -757,12 +789,15 @@
     toast("وصل اقتراح من " + s.name); refreshTeam();
   }
 
+  function looksImage(t) { return /(صمم|صمّم|صممي|ولّد|ولد|ارسم|رسمة|صورة|صوره|بوستر|تصميم|بوست|شعار|لوقو|poster|image|logo|design)/i.test(String(t || "")); }
+  function imgUrl(prompt) { return "https://image.pollinations.ai/prompt/" + encodeURIComponent(String(prompt) + " — تصميم إعلاني احترافي مربع بهوية Creative Media، ألوان كحلي وذهبي، خلفية نظيفة فخمة، جودة عالية") + "?width=1080&height=1080&nologo=true&seed=" + (Date.now() % 100000); }
   function tcBubbles(msgs, by) {
     if (!msgs.length) return "";
     return msgs.map(m => {
       if (m.role === "user") return `<div class="tc-b me">${esc(m.text)}</div>`;
       const st = by[m.staff] || {};
       const initial = st.initial || String(m.staffName || "?").charAt(0);
+      if (m.img) return `<div class="tc-b them img"><div class="tc-who">${esc(initial)} · ${esc(m.staffName || "")} · تصميم</div>${m.text ? esc(m.text) + "<br>" : ""}<img src="${esc(m.img)}" alt="تصميم" loading="lazy"><div class="tc-img-acts"><a href="${esc(m.img)}" target="_blank" rel="noopener">فتح الصورة</a></div></div>`;
       return `<div class="tc-b them${m.kind === "report" ? " rep" : ""}"><div class="tc-who">${esc(initial)} · ${esc(m.staffName || "")}${m.kind === "report" ? " · تقرير عمل" : ""}</div>${esc(m.text)}</div>`;
     }).join("");
   }
@@ -773,7 +808,7 @@
       const s = by[roomStaff] || staff.find(x => x.id === roomStaff);
       if (!s) { roomStaff = null; return renderTeam(); }
       const msgs = ((read(ROOM_STORE, {}) || {})[s.id]) || [];
-      const bodies = msgs.map(m => m.role === "user" ? `<div class="tc-b me">${esc(m.text)}</div>` : `<div class="tc-b them">${esc(m.text)}</div>`).join("") || `<div class="tc-empty">ابدأ الحديث مع ${esc(s.name)}</div>`;
+      const bodies = msgs.map(m => m.role === "user" ? `<div class="tc-b me">${esc(m.text)}</div>` : (m.img ? `<div class="tc-b them img">${m.text ? esc(m.text) + "<br>" : ""}<img src="${esc(m.img)}" alt="تصميم" loading="lazy"><div class="tc-img-acts"><a href="${esc(m.img)}" target="_blank" rel="noopener">فتح الصورة</a></div></div>` : `<div class="tc-b them">${esc(m.text)}</div>`)).join("") || `<div class="tc-empty">ابدأ الحديث مع ${esc(s.name)}</div>`;
       return `<div class="tc"><div class="tc-head"><span class="tc-ava">${esc(s.initial || s.name.charAt(0))}</span><div><b>${esc(s.name)}</b><small>${esc(s.role)} · حديث خاص</small></div><button type="button" class="tc-x" id="roomBack">رجوع</button></div>
         <div class="tc-msgs" id="roomMsgs">${bodies}</div>
         <div class="tc-quick"><button type="button" data-room-sugg="${esc(s.id)}">💡 اطلب اقتراحاً</button><button type="button" id="roomClear">🗑 مسح الحديث</button></div>
