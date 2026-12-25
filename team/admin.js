@@ -41,6 +41,84 @@
   const ADMIN_OK_KEY = "cm_team_admin_ok";
   const SETTINGS_KEY = "cm_team_settings";
 
+  /* ---------- Cloud sync (Telegraph JSON doc) ---------- */
+  const SYNC = (window.TEAM_CONFIG || {}).sync || {};
+  const SYNC_API = "https://api.telegra.ph/";
+  const SYNC_LIMIT = 28000;
+  let cloudDoc = null, cloudPulledAt = 0;
+  async function cloudFetch() {
+    if (!SYNC.path) return null;
+    try {
+      const r = await fetch(SYNC_API + "getPage/" + encodeURIComponent(SYNC.path) + "?return_content=true&t=" + Date.now(), { cache: "no-store" });
+      const j = await r.json();
+      if (!j || !j.ok) return null;
+      const node = j.result && j.result.content && j.result.content[0];
+      const kid = node && node.children && node.children[0];
+      const txt = typeof kid === "string" ? kid : (kid && kid.value) || "";
+      return JSON.parse(txt || "{}") || {};
+    } catch (e) { return null; }
+  }
+  function cloudPrune(doc) {
+    doc.clients = doc.clients || {};
+    let s = JSON.stringify(doc), guard = 0;
+    while (s.length > SYNC_LIMIT && guard++ < 40) {
+      const keys = Object.keys(doc.clients);
+      for (const k of keys) { const c = doc.clients[k]; (c.chats || []).forEach(ch => { if (ch.messages && ch.messages.length > 8) ch.messages = ch.messages.slice(-8); }); }
+      s = JSON.stringify(doc); if (s.length <= SYNC_LIMIT) break;
+      for (const k of keys) { const c = doc.clients[k]; (c.chats || []).forEach(ch => (ch.messages || []).forEach(m => { if (m.text && m.text.length > 300) m.text = m.text.slice(0, 300) + "…"; })); }
+      s = JSON.stringify(doc); if (s.length <= SYNC_LIMIT) break;
+      const arr = keys.map(k => doc.clients[k]).sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
+      if (arr.length > 1) delete doc.clients[arr[0].k]; else break;
+      s = JSON.stringify(doc);
+    }
+    return doc;
+  }
+  async function cloudSave(doc) {
+    if (!SYNC.path || !SYNC.token) return false;
+    try {
+      cloudPrune(doc);
+      const content = JSON.stringify([{ tag: "pre", children: [JSON.stringify(doc)] }]);
+      const form = new URLSearchParams({ access_token: SYNC.token, title: "CM Team Sync", content }).toString();
+      const r = await fetch(SYNC_API + "editPage/" + encodeURIComponent(SYNC.path), { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form });
+      const j = await r.json();
+      return !!(j && j.ok);
+    } catch (e) { return false; }
+  }
+  function cloudRooms() {
+    return Object.values((cloudDoc && cloudDoc.clients) || {}).filter(Boolean).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  }
+  function cloudChats() {
+    const out = [];
+    cloudRooms().forEach(room => (room.chats || []).forEach(ch => out.push(Object.assign({}, ch, { id: "cloud:" + room.k + ":" + ch.id, client: ch.client || room.name || "", cloud: true }))));
+    return out;
+  }
+  function cloudRatings() {
+    const out = [];
+    cloudRooms().forEach(room => (room.ratings || []).forEach(r => out.push(r)));
+    return out;
+  }
+  async function refreshCloud(redraw) {
+    if (!SYNC.path) return;
+    const doc = await cloudFetch();
+    if (!doc) return;
+    cloudDoc = doc; cloudPulledAt = Date.now();
+    if (!doc.cfg) setTimeout(pushCfg, 400);
+    if (redraw) {
+      const tab = document.querySelector("#tabs button.active") && document.querySelector("#tabs button.active").dataset.tab;
+      if (tab === "content" || tab === "clients" || tab === "payments" || tab === "reports" || tab === "tasks") render(tab);
+    }
+  }
+  async function pushCfg() {
+    if (!SYNC.path || !SYNC.token) return;
+    try {
+      const doc = (await cloudFetch()) || { v: 1, clients: {} };
+      doc.v = 1; doc.clients = doc.clients || {};
+      doc.cfg = { staff: getStaff(), settings: getSettings(), at: Date.now() };
+      doc.at = Date.now();
+      await cloudSave(doc);
+    } catch (e) {}
+  }
+
   function getSettings() { return read(SETTINGS_KEY, {}) || {}; }
   function saveSettings(s) { write(SETTINGS_KEY, s); }
   function getStaff() {
@@ -133,7 +211,7 @@
       if (!card) return;
       const val = f => { const el = card.querySelector(`[data-f="${f}"]`); return el ? (el.type === "checkbox" ? el.checked : el.value.trim()) : ""; };
       const all = getStaff().map(s => s.id === id ? { ...s, name: val("name") || s.name, role: val("role"), short: val("short") || s.role, photo: val("photo"), direct: val("direct"), hidden: val("hidden") } : s);
-      if (write("cm_team_staff", all)) { toast("حفظت بيانات " + (val("name") || "")); render("staff"); }
+      if (write("cm_team_staff", all)) { toast("حفظت بيانات " + (val("name") || "")); render("staff"); pushCfg(); }
     }));
   }
 
@@ -147,9 +225,9 @@
     }).join("") || '<div class="empty">ما فيه رسائل</div>';
   }
   function renderContent() {
-    const chats = (read("cm_team_chats", []) || []).slice().sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+    const chats = (read("cm_team_chats", []) || []).concat(cloudChats()).slice().sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
     const lib = (read("cm_team_library", []) || []).slice().reverse();
-    const ratings = read("cm_team_ratings", []) || [];
+    const ratings = (read("cm_team_ratings", []) || []).concat(cloudRatings());
     const staff = getStaff();
     const avgAll = ratings.length ? (ratings.reduce((a, r) => a + Number(r.rating || 0), 0) / ratings.length).toFixed(1) : "—";
     const chatsHtml = chats.length ? chats.map(c => {
@@ -161,7 +239,7 @@
         <div class="list-actions">
           <button type="button" class="btn ghost sm" data-open-chat="${esc(c.id)}">عرض المحادثة</button>
           <button type="button" class="btn ghost sm" data-export-chat="${esc(c.id)}">تصدير</button>
-          <button type="button" class="btn danger sm" data-del-chat="${esc(c.id)}">حذف</button>
+          ${c.cloud ? '<span class="badge">من تطبيق العميل</span>' : '<button type="button" class="btn danger sm" data-del-chat="' + esc(c.id) + '">حذف</button>'}
         </div>
       </div>`;
     }).join("") : '<div class="empty">ما فيه محادثات محفوظة بعد.</div>';
@@ -194,7 +272,7 @@
       <div class="card"><div class="card-head"><b>التقييمات حسب الموظف</b></div><div class="table-wrap"><table><thead><tr><th>الموظف</th><th>عدد التقييمات</th><th>المتوسط</th></tr></thead><tbody>${ratingRows}</tbody></table></div></div>`;
   }
   function wireContent() {
-    const chats = read("cm_team_chats", []) || [];
+    const chats = (read("cm_team_chats", []) || []).concat(cloudChats());
     const lib = read("cm_team_library", []) || [];
     const findChat = id => chats.find(c => c.id === id);
     document.querySelectorAll("[data-open-chat]").forEach(b => b.addEventListener("click", () => {
@@ -207,7 +285,7 @@
     }));
     document.querySelectorAll("[data-del-chat]").forEach(b => b.addEventListener("click", () => {
       if (!confirm("حذف هذه المحادثة نهائياً؟")) return;
-      write("cm_team_chats", chats.filter(c => c.id !== b.dataset.delChat));
+      write("cm_team_chats", (read("cm_team_chats", []) || []).filter(c => c.id !== b.dataset.delChat));
       toast("حذفت المحادثة"); render("content");
     }));
     document.querySelectorAll("[data-open-lib]").forEach(b => b.addEventListener("click", () => {
@@ -248,6 +326,11 @@
     </tr>`).join("") : '<tr><td colspan="5" style="color:var(--muted)">ما فيه عملاء مسجلين بعد</td></tr>';
     const accRows = Object.entries(accounts).map(([k, a]) => `<tr><td>${esc(k)}</td><td dir="ltr" style="font-size:11px">${esc([a.website, a.facebook, a.instagram, a.tiktok, a.telegram, a.whatsapp].filter(Boolean).join(" · "))}</td><td>${fmtDate(a.updatedAt)}</td></tr>`).join("") || '<tr><td colspan="3" style="color:var(--muted)">ما فيه حسابات عملاء</td></tr>';
     const invRows = invoices.map(inv => `<tr><td>${esc(inv.id || "")}</td><td>${esc(inv.client || "—")}</td><td>${esc(inv.type === "contract" ? "عقد" : "فاتورة")}</td><td>${esc(num(inv.amount))}</td><td>${fmtDate(inv.at)}</td></tr>`).join("") || '<tr><td colspan="5" style="color:var(--muted)">ما فيه فواتير أو عقود</td></tr>';
+    const rooms = cloudRooms();
+    const roomsHtml = rooms.length ? rooms.slice(0, 50).map(r => {
+      const msgs = (r.chats || []).reduce((a, c) => a + ((c.messages || []).length), 0);
+      return `<tr><td>${esc(r.name || "بدون اسم")}</td><td dir="ltr">${esc(r.phone || "—")}</td><td>${fmtDate(r.updatedAt)}</td><td>${msgs}</td><td><button type="button" class="btn ghost sm" data-cloud-room="${esc(r.k)}">عرض المحادثة</button></td></tr>`;
+    }).join("") : '<tr><td colspan="5" style="color:var(--muted)">ما فيه عملاء وصلوا من أجهزة العميل بعد</td></tr>';
     return `<div class="section-title"><div><h2>العملاء والطلبات</h2><p>بيانات العميل الحالي والاتفاق والمدفوع، وسجل العملاء والفواتير وحسابات التواصل.</p></div></div>
       <div class="card"><div class="card-head"><b>ملف العميل الحالي</b></div>
         <div class="grid">
@@ -261,6 +344,9 @@
         <label class="field" style="margin-top:10px">ملاحظات<input id="clNotes" value="${esc(p.notes || "")}"></label>
         <div class="list-actions"><button type="button" class="btn gold sm" id="saveClientBtn">حفظ بيانات العميل</button></div>
       </div>
+      <div class="card"><div class="card-head"><b>عملاء من تطبيق العميل (سحابي)</b><span class="spacer"></span><span class="badge">${esc(rooms.length)} عميل</span></div>
+        <div class="table-wrap"><table><thead><tr><th>العميل</th><th>الواتساب</th><th>آخر تحديث</th><th>رسائل</th><th></th></tr></thead><tbody>${roomsHtml}</tbody></table></div>
+      </div>
       <div class="card"><div class="card-head"><b>سجل العملاء والمتابعة</b><span class="spacer"></span><button type="button" class="btn ghost sm" id="exportClients">تصدير CSV</button></div>
         <div class="table-wrap"><table><thead><tr><th>العميل</th><th>الواتساب</th><th>آخر تواصل</th><th>المتابعة</th><th></th></tr></thead><tbody>${leadsHtml}</tbody></table></div>
       </div>
@@ -272,6 +358,13 @@
       </div>`;
   }
   function wireClients() {
+    document.querySelectorAll("[data-cloud-room]").forEach(b => b.addEventListener("click", () => {
+      const room = cloudRooms().find(r => r.k === b.dataset.cloudRoom); if (!room) return;
+      const p = room.profile || {};
+      const info = `<div class="msg-line" style="margin-bottom:8px"><b>بيانات العميل</b>الاسم: ${esc(room.name || "—")} · الواتساب: ${esc(room.phone || "—")}${p.notes ? " · ملاحظات: " + esc(p.notes) : ""}</div>`;
+      const body = (room.chats || []).map(c => `<div style="margin-top:10px"><b style="color:var(--gold)">${esc(c.title || "محادثة")}</b></div>` + chatTranscript(c)).join("");
+      openModal(room.name || "محادثة العميل", info + (body || '<div class="empty">ما فيه رسائل</div>'));
+    }));
     const save = $("#saveClientBtn");
     if (save) save.addEventListener("click", () => {
       const p = {
@@ -439,6 +532,7 @@
       if (g) localStorage.setItem("cm_groq_key", g); else localStorage.removeItem("cm_groq_key");
       if (gm) localStorage.setItem("cm_gemini_key", gm); else localStorage.removeItem("cm_gemini_key");
       if (df) localStorage.setItem("cm_dify_api_key", df); else localStorage.removeItem("cm_dify_api_key");
+      pushCfg();
       toast("حفظت الإعدادات، تظهر في التطبيق فوراً");
     });
   }
@@ -897,6 +991,8 @@
   function init() {
     if (!initGate()) return;
     render("staff");
+    refreshCloud(false);
+    setInterval(() => refreshCloud(true), 20000);
     bindTabs();
     $("#logoutBtn").addEventListener("click", () => { localStorage.removeItem(ADMIN_OK_KEY); location.reload(); });
     $("#modalClose").addEventListener("click", closeModal);
