@@ -3,3 +3,6 @@
 .grid>*{min-width:0}
 .card{min-width:0}
 .tbl-wrap{max-width:100%}
+
+/* FIX mobile topbar overflow */
+@media (max-width:900px){.topbar{gap:8px;padding:0 10px}.topbar h2{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.topbar .crumb{display:none}.topbar>div:not(.spacer){min-width:0}.topbar .hide-mob{display:none!important}}
