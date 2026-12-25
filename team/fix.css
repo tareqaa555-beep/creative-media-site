@@ -1,6 +1,19 @@
-/* keep the chat pane clear of the fixed header and floating toolbar */
+/* chat spacing */
 body.client-mode header, body.client-mode .topbar{position:relative!important}
 body.client-mode .chat, body.client-mode .chat-panel, body.client-mode .screen, body.client-mode main{padding-top:8px!important;margin-top:0!important}
 body.client-mode .messages{padding-top:64px!important}
 body.client-mode .composer{bottom:86px!important}
-body.client-mode .msg, body.client-mode .messages-inner{margin-top:0!important}
+
+/* admin: tab bar wraps on phones instead of scrolling sideways */
+.tabs, .admin-tabs, .tabbar, .tabs-bar, [role="tablist"]{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;max-width:100%!important;width:auto!important;gap:6px!important;box-shadow:none!important}
+.tabs button, .admin-tabs button, .tabbar button, [role="tab"]{flex:1 1 auto;min-width:calc(50% - 6px);font-size:12.5px!important;padding:8px 6px!important;text-align:center;white-space:normal!important;line-height:1.3}
+@media (min-width:600px){
+  .tabs button, .admin-tabs button, .tabbar button, [role="tab"]{flex:1 1 120px}
+}
+/* admin: tables stay inside their card, readable on phone */
+table{width:100%!important;table-layout:auto;border-collapse:collapse}
+@media (max-width:520px){
+  table th, table td{font-size:11.5px!important;padding:6px 4px!important;word-break:normal!important;overflow-wrap:anywhere;white-space:normal!important;line-height:1.45}
+  table td{vertical-align:top}
+  .card, .panel, .section{overflow-x:auto!important;max-width:100%}
+}
