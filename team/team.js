@@ -104,6 +104,134 @@
   const REPORT_STORE = "cm_team_last_report";
   const UPSALE_STORE = "cm_team_upsells";
 
+  /* ---------- Cloud sync (Telegraph JSON doc) ---------- */
+  const SYNC = CFG.sync || {};
+  const SYNC_API = "https://api.telegra.ph/";
+  const SYNC_LIMIT = 28000;
+  const CLOUD_SEEN_AT = "cm_team_cloud_seen";
+  function syncText(t) { return String(t == null ? "" : t).replace(/data:image\/[^\s)"']+/g, "[صورة]").slice(0, 1500); }
+  async function cloudPull() {
+    if (!SYNC.path) return null;
+    try {
+      const r = await fetch(SYNC_API + "getPage/" + encodeURIComponent(SYNC.path) + "?return_content=true&t=" + Date.now(), { cache: "no-store" });
+      const j = await r.json();
+      if (!j || !j.ok) return null;
+      const node = j.result && j.result.content && j.result.content[0];
+      const kid = node && node.children && node.children[0];
+      const txt = typeof kid === "string" ? kid : (kid && kid.value) || "";
+      return JSON.parse(txt || "{}") || {};
+    } catch (e) { return null; }
+  }
+  function cloudPrune(doc) {
+    doc.clients = doc.clients || {};
+    let s = JSON.stringify(doc);
+    let guard = 0;
+    while (s.length > SYNC_LIMIT && guard++ < 40) {
+      const keys = Object.keys(doc.clients);
+      for (const k of keys) { const c = doc.clients[k]; if (c.chats && c.chats.length > 2) c.chats = c.chats.slice(0, 2); }
+      s = JSON.stringify(doc); if (s.length <= SYNC_LIMIT) break;
+      for (const k of keys) { const c = doc.clients[k]; (c.chats || []).slice(1).forEach(ch => { if (ch.messages && ch.messages.length > 4) ch.messages = ch.messages.slice(-4); }); }
+      s = JSON.stringify(doc); if (s.length <= SYNC_LIMIT) break;
+      for (const k of keys) { const c = doc.clients[k]; (c.chats || []).forEach(ch => { if (ch.messages && ch.messages.length > 8) ch.messages = ch.messages.slice(-8); }); }
+      s = JSON.stringify(doc); if (s.length <= SYNC_LIMIT) break;
+      for (const k of keys) { const c = doc.clients[k]; (c.chats || []).forEach(ch => (ch.messages || []).forEach(m => { if (m.text && m.text.length > 300) m.text = m.text.slice(0, 300) + "…"; })); }
+      s = JSON.stringify(doc); if (s.length <= SYNC_LIMIT) break;
+      const arr = keys.map(k => doc.clients[k]).sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
+      if (arr.length > 1) delete doc.clients[arr[0].k]; else break;
+      s = JSON.stringify(doc);
+    }
+    return doc;
+  }
+  async function cloudPut(doc) {
+    if (!SYNC.path || !SYNC.token) return false;
+    try {
+      cloudPrune(doc);
+      const content = JSON.stringify([{ tag: "pre", children: [JSON.stringify(doc)] }]);
+      const form = new URLSearchParams({ access_token: SYNC.token, title: "CM Team Sync", content }).toString();
+      const r = await fetch(SYNC_API + "editPage/" + encodeURIComponent(SYNC.path), { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form });
+      const j = await r.json();
+      return !!(j && j.ok);
+    } catch (e) { return false; }
+  }
+  function cloudKey() {
+    const p = getClientProfile();
+    const ph = String(p.phone || "").replace(/\D/g, "");
+    if (ph.length >= 7) return "p" + ph;
+    const nm = String(p.name || "").trim().toLowerCase().replace(/\s+/g, " ");
+    if (nm) return "n" + nm;
+    return "d" + (localStorage.getItem(USER_STORE) || "guest");
+  }
+  function cloudRoom(doc) {
+    const p = getClientProfile();
+    const key = cloudKey();
+    const prev = (doc.clients && doc.clients[key]) || {};
+    const map = {};
+    (prev.chats || []).forEach(c => { if (c && c.id) map[c.id] = c; });
+    loadChats().forEach(c => {
+      if (!c || !c.id) return;
+      const old = map[c.id];
+      if (!old || (c.updatedAt || 0) >= (old.updatedAt || 0)) {
+        map[c.id] = {
+          id: c.id, title: String(c.title || "").slice(0, 80), client: String(c.client || p.name || "").slice(0, 60),
+          createdAt: c.createdAt || 0, updatedAt: c.updatedAt || 0, status: c.status || "",
+          messages: (c.messages || []).filter(m => m && m.role).slice(-30).map(m => ({ id: m.id || "", role: m.role, text: syncText(m.text), staff: m.staff || "", rating: m.rating || 0, at: m.at || 0 }))
+        };
+      }
+    });
+    const chats = Object.values(map).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 10);
+    return {
+      k: key, name: String(p.name || "").trim().slice(0, 80), phone: String(p.phone || "").trim(),
+      profile: { name: p.name || "", phone: p.phone || "", colors: p.colors || "", audience: p.audience || "", notes: String(p.notes || "").slice(0, 400) },
+      status: state.status || localStorage.getItem(STATUS_STORE) || "working",
+      ratings: getRatings().slice(0, 100),
+      chats, at: Date.now(), updatedAt: Date.now()
+    };
+  }
+  let cloudTimer = null, cloudBusy = false;
+  function scheduleCloudPush() {
+    if (!SYNC.path) return;
+    clearTimeout(cloudTimer);
+    cloudTimer = setTimeout(cloudPush, 1500);
+  }
+  async function cloudPush() {
+    if (!SYNC.path || !SYNC.token) return;
+    if (cloudBusy) { scheduleCloudPush(); return; }
+    cloudBusy = true;
+    try {
+      const doc = (await cloudPull()) || { v: 1, clients: {} };
+      doc.v = 1; doc.clients = doc.clients || {};
+      const room = cloudRoom(doc);
+      doc.clients[room.k] = room;
+      doc.at = Date.now();
+      await cloudPut(doc);
+    } catch (e) {}
+    cloudBusy = false;
+  }
+  async function cloudPullCfg() {
+    if (!SYNC.path) return;
+    const doc = await cloudPull();
+    if (!doc) return;
+    if (doc.cfg && Array.isArray(doc.cfg.staff) && doc.cfg.staff.length) {
+      const at = Number(doc.cfg.at || 0);
+      const seen = Number(localStorage.getItem(CLOUD_SEEN_AT) || 0);
+      if (at > seen) {
+        try { localStorage.setItem("cm_team_staff", JSON.stringify(doc.cfg.staff)); } catch (e) {}
+        if (doc.cfg.settings && typeof doc.cfg.settings === "object") { try { localStorage.setItem("cm_team_settings", JSON.stringify(doc.cfg.settings)); } catch (e) {} }
+        localStorage.setItem(CLOUD_SEEN_AT, String(at));
+        try { renderStaff(); applyIdentity(); } catch (e) {}
+      }
+    }
+    const room = doc.clients && doc.clients[cloudKey()];
+    if (room && Array.isArray(room.chats) && room.chats.length && !loadChats().length && !state.messages.length && !state.busy) {
+      try { saveChats(room.chats); if (state.chatId === "" && room.chats[0]) openChat(room.chats[0].id); } catch (e) {}
+    }
+  }
+  function initCloud() {
+    if (!SYNC.path) return;
+    cloudPullCfg();
+    setInterval(cloudPullCfg, 45000);
+  }
+
   function adminSettings() {
     try { return JSON.parse(localStorage.getItem("cm_team_settings") || "{}") || {}; } catch (e) { return {}; }
   }
@@ -420,6 +548,7 @@
     }
     saveClientProject();
     touchLead();
+    scheduleCloudPush();
     closeClient();
     toast("تم حفظ ملف العميل، الفريق سيستخدمه تلقائياً");
   }
@@ -433,6 +562,7 @@
     if (!STATUS_LABELS[status]) return;
     state.status = status;
     localStorage.setItem(STATUS_STORE, status);
+    scheduleCloudPush();
     renderStatus();
     if (!silent) toast("حالة الطلب: " + STATUS_LABELS[status]);
   }
@@ -659,6 +789,7 @@
     saveChats(chats);
     localStorage.setItem("cm_team_active_chat", state.chatId);
     saveClientProject();
+    scheduleCloudPush();
   }
   function startNewChat() {
     if (state.busy) { toast("انتظر انتهاء الرد الحالي"); return; }
@@ -2390,6 +2521,7 @@
     resumePendingShip();
     checkClientResults();
     setInterval(checkClientResults, 30000);
+    initCloud();
     renderAttachments();
     renderStatus();
     setupVoice();
