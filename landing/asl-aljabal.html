@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#5b3413">
+<title>عسل الجبل | تعز</title>
+<style>
+  :root{
+    --brown:#5b3413;
+    --brown-dark:#3d220b;
+    --gold:#c9962e;
+    --gold-light:#f1cf7a;
+    --cream:#fdf8ee;
+    --text:#2e1b09;
+    --muted:#7a6652;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic",Arial,sans-serif;
+    background:var(--cream);
+    color:var(--text);
+    line-height:1.8;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{width:100%;max-width:460px;margin:0 auto;padding:0 18px}
+
+  /* ===== Header ===== */
+  header{
+    background:linear-gradient(160deg,var(--brown-dark),var(--brown));
+    color:#fff;
+    padding:18px 0 0;
+    position:relative;
+    overflow:hidden;
+  }
+  header::after{
+    content:"";
+    position:absolute;
+    inset:auto -40px -60px -40px;
+    height:120px;
+    background:var(--gold);
+    opacity:.18;
+    transform:rotate(-6deg);
+  }
+  .topbar{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px}
+  .brand .mark{
+    width:38px;height:38px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,var(--gold-light),var(--gold) 60%,#9a6f1a);
+    display:grid;place-items:center;
+    color:var(--brown-dark);font-size:18px;font-weight:900;
+    box-shadow:0 0 0 3px rgba(255,255,255,.15);
+  }
+  .call-pill{
+    background:rgba(255,255,255,.12);
+    border:1px solid rgba(255,255,255,.25);
+    padding:6px 12px;border-radius:999px;font-size:13px;
+    text-decoration:none;color:#fff;direction:ltr;
+  }
+  .hero{position:relative;z-index:1;padding:26px 0 34px;text-align:center}
+  .hex{
+    width:110px;height:110px;margin:0 auto 14px;
+    background:linear-gradient(145deg,var(--gold-light),var(--gold) 55%,#8f6515);
+    clip-path:polygon(50% 0%,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);
+    display:grid;place-items:center;
+    box-shadow:0 12px 30px rgba(0,0,0,.25);
+  }
+  .hex span{
+    width:64px;height:64px;border-radius:50%;
+    background:var(--brown-dark);
+    color:var(--gold-light);
+    display:grid;place-items:center;
+    font-size:26px;font-weight:800;
+  }
+  .hero h1{font-size:30px;line-height:1.35;margin-bottom:6px}
+  .hero p{color:#f4e6c8;font-size:15px}
+  .hero .tag{
+    display:inline-block;margin-top:14px;
+    background:var(--gold);
+    color:var(--brown-dark);
+    font-weight:700;font-size:13px;
+    padding:6px 16px;border-radius:999px;
+  }
+
+  /* ===== Section titles ===== */
+  section{padding:26px 0}
+  .sec-title{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+  .sec-title i{width:22px;height:6px;border-radius:99px;background:var(--gold);display:block}
+  .sec-title h2{font-size:20px;color:var(--brown-dark)}
+
+  /* ===== Products ===== */
+  .cards{display:grid;gap:14px}
+  .card{
+    background:#fff;
+    border:1px solid #ecdfc5;
+    border-radius:18px;
+    padding:16px;
+    display:flex;
+    gap:14px;
+    align-items:center;
+    box-shadow:0 8px 22px rgba(91,52,19,.07);
+  }
+  .prod-art{
+    flex:0 0 78px;height:78px;border-radius:16px;
+    background:linear-gradient(150deg,#5b3413,#8a5a18);
+    position:relative;overflow:hidden;
+  }
+  .prod-art::before{
+    content:"";
+    position:absolute;inset:12px;
+    background:linear-gradient(135deg,var(--gold-light),var(--gold));
+    clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+    opacity:.9;
+  }
+  .prod-art::after{
+    content:"";
+    position:absolute;top:50%;left:50%;
+    width:22px;height:22px;border-radius:50%;
+    background:var(--brown-dark);
+    transform:translate(-50%,-50%);
+    border:3px solid var(--gold-light);
+  }
+  .prod-info{flex:1}
+  .prod-info h3{font-size:17px;color:var(--brown-dark);margin-bottom:2px}
+  .prod-info small{color:var(--muted);font-size:12.5px;display:block;margin-bottom:8px}
+  .price{
+    display:inline-block;
+    background:#fbf1dc;
+    color:var(--brown);
+    border:1px solid #e9d3a6;
+    font-weight:800;font-size:15px;
+    padding:4px 12px;border-radius:10px;
+    direction:rtl;
+  }
+
+  /* ===== Features ===== */
+  .features{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .feat{
+    background:#fff;border:1px solid #ecdfc5;border-radius:16px;
+    padding:14px 8px;text-align:center;
+  }
+  .feat .dot{
+    width:34px;height:34px;margin:0 auto 8px;border-radius:50%;
+    background:#fbf1dc;border:1px solid #e9d3a6;
+    display:grid;place-items:center;color:var(--brown);font-weight:900;
+  }
+  .feat b{display:block;font-size:13px;color:var(--brown-dark)}
+  .feat span{font-size:11.5px;color:var(--muted)}
+
+  /* ===== CTA ===== */
+  .cta{
+    background:linear-gradient(160deg,var(--brown),var(--brown-dark));
+    border-radius:22px;
+    padding:22px 18px;
+    text-align:center;
+    color:#fff;
+    margin-top:6px;
+  }
+  .cta h2{font-size:21px;margin-bottom:6px}
+  .cta p{font-size:13.5px;color:#ead9b8;margin-bottom:16px}
+  .wa-btn{
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    background:var(--gold);
+    color:var(--brown-dark);
+    text-decoration:none;
+    font-weight:800;font-size:16px;
+    padding:14px 18px;
+    border-radius:14px;
+    box-shadow:0 8px 20px rgba(201,150,46,.35);
+    transition:transform .15s ease,box-shadow .15s ease;
+  }
+  .wa-btn:active{transform:scale(.98)}
+  .wa-btn .bubble{
+    width:26px;height:26px;border-radius:50%;
+    background:var(--brown-dark);color:var(--gold-light);
+    display:grid;place-items:center;font-size:14px;
+  }
+  .wa-num{direction:ltr;display:inline-block}
+
+  /* ===== Footer ===== */
+  footer{
+    background:var(--brown-dark);
+    color:#d9c7a6;
+    text-align:center;
+    padding:20px 0 26px;
+    margin-top:26px;
+    font-size:13px;
+  }
+  footer a{color:var(--gold-light);text-decoration:none;font-weight:700;direction:ltr;display:inline-block}
+  footer .line{width:40px;height:3px;background:var(--gold);border-radius:9px;margin:0 auto 12px}
+
+  /* ===== Floating WhatsApp ===== */
+  .float-wa{
+    position:fixed;
+    bottom:18px;left:18px;
+    width:54px;height:54px;border-radius:50%;
+    background:#25D366;
+    display:grid;place-items:center;
+    color:#fff;font-size:24px;
+    text-decoration:none;
+    box-shadow:0 8px 22px rgba(0,0,0,.22);
+    z-index:50;
+  }
+
+  /* ===== Tablet/desktop ===== */
+  @media(min-width:760px){
+    .wrap{max-width:1060px}
+    header .wrap{display:flex;flex-direction:column}
+    .hero{padding:46px 0 54px}
+    .hero h1{font-size:40px}
+    .hero p{font-size:18px}
+    .cards{grid-template-columns:repeat(2,1fr)}
+    .features{grid-template-columns:repeat(3,1fr)}
+    .cta-wrap{max-width:560px;margin:0 auto}
+    section{padding:40px 0}
+    .float-wa{left:auto;right:24px;bottom:24px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <span class="mark">ع</span>
+        عسل الجبل
+      </div>
+      <a class="call-pill" href="tel:+967777123456">777 123 456</a>
+    </div>
+    <div class="hero">
+      <div class="hex"><span>ع</span></div>
+      <h1>عسل جبلي أصيل<br>من قلب تعز</h1>
+      <p>سدر وسمرة، بجودة نختارها بعناية</p>
+      <span class="tag">توصيل واتساب</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="wrap">
+      <div class="sec-title"><i></i><h2>منتجاتنا</h2></div>
+      <div class="cards">
+        <article class="card">
+          <div class="prod-art" aria-hidden="true"></div>
+          <div class="prod-info">
+            <h3>عسل سدر</h3>
+            <small>١ كيلو</small>
+            <br>
+            <span class="price">40,000 ريال</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="prod-art" aria-hidden="true"></div>
+          <div class="prod-info">
+            <h3>عسل سمرة</h3>
+            <small>١ كيلو</small>
+            <br>
+            <span class="price">25,000 ريال</span>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-title"><i></i><h2>لماذا عسل الجبل؟</h2></div>
+      <div class="features">
+        <div class="feat">
+          <div class="dot">✓</div>
+          <b>جودة مضمونة</b>
+          <span>عسل طبيعي</span>
+        </div>
+        <div class="feat">
+          <div class="dot">١</div>
+          <b>أصناف مختارة</b>
+          <span>سدر وسمرة</span>
+        </div>
+        <div class="feat">
+          <div class="dot">✆</div>
+          <b>طلب مباشر</b>
+          <span>عبر واتساب</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:0">
+    <div class="wrap cta-wrap">
+      <div class="cta">
+        <h2>اطلب عسل الجبل الآن</h2>
+        <p>للطلب والاستفسار تواصل معنا على واتساب</p>
+        <a class="wa-btn" href="https://wa.me/967777123456" target="_blank" rel="noopener">
+          <span class="bubble">✆</span>
+          <span>اطلب عبر واتساب</span>
+          <span class="wa-num">967777123456</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="line"></div>
+    تصميم وتطوير <b>Creative Media</b>
+    <br>
+    <a href="https://wa.me/967773201030" target="_blank" rel="noopener">773201030</a>
+  </div>
+</footer>
+
+<a class="float-wa" href="https://wa.me/967777123456" target="_blank" rel="noopener" aria-label="واتساب">✆</a>
+
+<script>
+  // إبراز زر واتساب العائم بعد أول تمرير
+  const fb = document.querySelector('.float-wa');
+  let shown = true;
+  window.addEventListener('scroll', () => {
+    const nearBottom = (window.innerHeight + window.scrollY) > (document.body.scrollHeight - 120);
+    const hide = nearBottom || window.scrollY < 40;
+    if (hide && shown) { fb.style.opacity = '0'; fb.style.transform = 'scale(.8)'; fb.style.transition = 'all .25s ease'; shown = false; }
+    else if (!hide && !shown) { fb.style.opacity = '1'; fb.style.transform = 'scale(1)'; shown = true; }
+  }, {passive:true});
+
+  // تمرير ناعم لأي رابط داخلي
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      const t = document.querySelector(a.getAttribute('href'));
+      if (t) { e.preventDefault(); t.scrollIntoView({behavior:'smooth'}); }
+    });
+  });
+</script>
+</body>
+</html>
