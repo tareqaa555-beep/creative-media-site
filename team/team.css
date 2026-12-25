@@ -614,3 +614,6 @@ body.client-mode #staffModal .modal{max-width:none;width:100%;height:100%;max-he
 .sstaff-item .staff-direct-mark{font-size:10px;padding:3px 8px;border-radius:999px;background:rgba(185,138,46,.14);color:#8a6519;font-weight:700}
 .sstaff-item.active{border-color:#b98a2e;box-shadow:0 0 0 2px rgba(185,138,46,.25)}
 @media(max-width:920px){body.client-mode .sidebar{display:none}}
+
+/* صور نتائج التنفيذ الواردة من Ship */
+.bubble .md img{max-width:min(100%,360px);width:100%;height:auto;display:block;margin:10px 0;border-radius:14px;border:1px solid var(--line,#e5e0d5);box-shadow:0 6px 18px rgba(18,36,59,.12)}

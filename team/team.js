@@ -4,6 +4,70 @@
   const CFG = window.TEAM_CONFIG || {};
   const API_BASE = (CFG.apiBase || "https://api.dify.ai/v1").replace(/\/+$/, "");
   const SHIP_HOOK_URL = "https://tareq.ship.space/hooks/17fc2c47-82ae-4d55-9f8a-41006f9c762a/UEjHBWzVyDPhwsMPI9z1TRXokvP1yerz97tu56SwbjI";
+  const TEAM_RESULTS_URL = "https://raw.githubusercontent.com/tareqaa555-beep/creative-media-site/main/team-results.json";
+  const PENDING_STORE = "cm_ship_pending";
+  const shipWatching = {};
+  function newRequestId() { return "r-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8); }
+  function getPendingShip() { try { return JSON.parse(localStorage.getItem(PENDING_STORE) || "[]") || []; } catch (e) { return []; } }
+  function rememberPendingShip(rid, staffId) { try { const a = getPendingShip().filter(x => x && x.rid !== rid); a.push({ rid, staff: staffId, at: Date.now() }); localStorage.setItem(PENDING_STORE, JSON.stringify(a.slice(-10))); } catch (e) {} }
+  function clearPendingShip(rid) { try { localStorage.setItem(PENDING_STORE, JSON.stringify(getPendingShip().filter(x => x && x.rid !== rid))); } catch (e) {} }
+  async function watchShipResult(rid, staff) {
+    if (!rid || shipWatching[rid]) return;
+    shipWatching[rid] = true;
+    try {
+      for (let i = 0; i < 240; i++) {
+        await new Promise(r => setTimeout(r, 5000));
+        if (!getPendingShip().some(x => x && x.rid === rid)) return;
+        try {
+          const res = await fetch(TEAM_RESULTS_URL + "?t=" + Date.now(), { cache: "no-store" });
+          if (!res.ok) continue;
+          const arr = await res.json();
+          const hit = (Array.isArray(arr) ? arr : []).find(x => x && x.requestId === rid);
+          if (hit) { showShipResult(hit, staff); return; }
+        } catch (e) {}
+      }
+    } finally { delete shipWatching[rid]; }
+  }
+  function showShipResult(hit, staff) {
+    clearPendingShip(hit.requestId);
+    const st = byId[hit.staff] || staff || byId.design;
+    const imgs = (hit.images || []).filter(x => x && x.url);
+    let txt = hit.text || "وصل الناتج النهائي لطلبك.";
+    if (imgs.length) txt += "\n\n" + imgs.map((x, i) => "![" + (x.name || ("الناتج " + (i + 1))) + "](" + x.url + ")").join("\n");
+    if (hit.url) txt += "\n\n[" + (hit.linkName || "تحميل الملف") + "](" + hit.url + ")";
+    const msg = { id: "a-res-" + Date.now(), role: "assistant", text: txt, staff: st.id, rating: 0, at: Date.now() };
+    state.messages.push(msg);
+    hideWelcome();
+    appendStaticAssistant(msg);
+    saveJSON(MSG_STORE, state.messages);
+    try { persistCurrentChat(); } catch (e) {}
+    scrollBottom();
+    toast("وصل الناتج النهائي لطلبك ✅");
+  }
+  function resumePendingShip() {
+    getPendingShip().forEach(x => { if (x && x.rid) watchShipResult(x.rid, byId[x.staff]); });
+  }
+  async function checkClientResults() {
+    try {
+      const prof = getClientProfile();
+      const nm = String(prof && prof.name || "").trim();
+      if (!nm) return;
+      let seen = [];
+      try { seen = JSON.parse(localStorage.getItem("cm_ship_seen") || "[]") || []; } catch (e) { seen = []; }
+      const res = await fetch(TEAM_RESULTS_URL + "?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) return;
+      const arr = await res.json();
+      if (!Array.isArray(arr)) return;
+      let changed = false;
+      arr.forEach(hit => {
+        if (!hit || !hit.client || String(hit.client).trim() !== nm) return;
+        if (seen.includes(hit.requestId)) return;
+        seen.push(hit.requestId); changed = true;
+        showShipResult(hit, byId[hit.staff]);
+      });
+      if (changed) localStorage.setItem("cm_ship_seen", JSON.stringify(seen.slice(-40)));
+    } catch (e) {}
+  }
   const KEY_STORE = "cm_dify_api_key";
   const CONV_STORE = "cm_team_conversation_id";
   const MSG_STORE = "cm_team_messages";
@@ -1498,9 +1562,12 @@
         try {
           const prof = getClientProfile();
           const cleanReq = query.replace(/^\[ملف العميل:[^\n]*\]\n/, "").replace(/^\[طلب مباشر:[^\n]*\]\n/, "");
-          const res = await fetch(SHIP_HOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: "طلب تنفيذ — " + directStaff.short, role: directStaff.id, staff: directStaff.name, request: cleanReq.replace(/^طلب العميل:\s*/, ""), brief: "طلب مباشر من العميل إلى " + directStaff.name + ".", plan: text, final: text, client: prof && prof.name ? prof.name : "" }) });
+          const rid = newRequestId();
+          const res = await fetch(SHIP_HOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestId: rid, title: "طلب تنفيذ — " + directStaff.short, role: directStaff.id, staff: directStaff.name, request: cleanReq.replace(/^طلب العميل:\s*/, ""), brief: "طلب مباشر من العميل إلى " + directStaff.name + ".", plan: text, final: text, client: prof && prof.name ? prof.name : "" }) });
           if (!res.ok) throw new Error("HTTP " + res.status);
-          dispatchNote = "\n\n---\n✅ " + directStaff.name + " رفع الطلب للتنفيذ الفعلي عبر Ship، ويصلك الناتج على تيليجرام.";
+          rememberPendingShip(rid, directStaff.id);
+          watchShipResult(rid, directStaff);
+          dispatchNote = "\n\n---\n✅ " + directStaff.name + " رفع الطلب للتنفيذ الفعلي عبر Ship، ويصلك الناتج هنا في المحادثة مباشرة.";
         } catch (e) {
           dispatchNote = "\n\n---\n⚠️ تعذر رفع الطلب للتنفيذ الآن. حاول مرة أخرى بعد قليل.";
         }
@@ -1546,9 +1613,12 @@
       try {
         const prof = getClientProfile();
         const cleanReq = query.replace(/^\[ملف العميل:[^\n]*\]\n/, "").replace(/^\[طلب مباشر:[^\n]*\]\n/, "");
-        const res = await fetch(SHIP_HOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: "طلب تنفيذ — " + target.short, role: targetId, staff: target.name, request: cleanReq, brief: briefText, plan: draft, final: finalText, client: prof && prof.name ? prof.name : "" }) });
+        const rid = newRequestId();
+        const res = await fetch(SHIP_HOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestId: rid, title: "طلب تنفيذ — " + target.short, role: targetId, staff: target.name, request: cleanReq, brief: briefText, plan: draft, final: finalText, client: prof && prof.name ? prof.name : "" }) });
         if (!res.ok) throw new Error("HTTP " + res.status);
-        dispatchNote = "\n\n---\n✅ " + target.name + " رفع الطلب للتنفيذ الفعلي عبر Ship، ويصلك الناتج على تيليجرام.";
+        rememberPendingShip(rid, targetId);
+        watchShipResult(rid, target);
+        dispatchNote = "\n\n---\n✅ " + target.name + " رفع الطلب للتنفيذ الفعلي عبر Ship، ويصلك الناتج هنا في المحادثة مباشرة.";
       } catch (e) {
         dispatchNote = "\n\n---\n⚠️ تعذر رفع الطلب للتنفيذ الآن. حاول مرة أخرى بعد قليل.";
       }
@@ -2273,6 +2343,9 @@
     renderStaff();
     renderSuggestions();
     restoreHistory();
+    resumePendingShip();
+    checkClientResults();
+    setInterval(checkClientResults, 30000);
     renderAttachments();
     renderStatus();
     setupVoice();
