@@ -1753,7 +1753,9 @@
     if (!el || el.querySelector(".upsell-chip")) return;
     if (document.body.classList.contains("client-mode")) {
       const userMsgC = [...state.messages].reverse().find(m => m.role === "user");
-      const pkgC = pickPackage(userMsgC ? userMsgC.text : "") || pickPackage(replyText);
+      const domUsersC = document.querySelectorAll("#messages .msg.user");
+      const lastUserC = (userMsgC && userMsgC.text) || (domUsersC.length ? domUsersC[domUsersC.length - 1].innerText : "");
+      const pkgC = pickPackage(lastUserC) || pickPackage(replyText);
       if (!pkgC) return;
       const divC = document.createElement("div");
       divC.className = "upsell-chip";
@@ -1764,7 +1766,9 @@
       return;
     }
     const userMsg = [...state.messages].reverse().find(m => m.role === "user");
-    const pkg = pickPackage(userMsg ? userMsg.text : "") || pickPackage(replyText);
+    const domUsers = document.querySelectorAll("#messages .msg.user");
+    const lastUser = (userMsg && userMsg.text) || (domUsers.length ? domUsers[domUsers.length - 1].innerText : "");
+    const pkg = pickPackage(lastUser) || pickPackage(replyText);
     if (!pkg) return;
     const div = document.createElement("div");
     div.className = "upsell-chip";
