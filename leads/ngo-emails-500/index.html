@@ -65,7 +65,7 @@ function init(){
 }
 async function load(){
  try{
-  const r=await fetch('data.b64'); const b=(await r.text()).trim();
+  let b=''; for(const f of ['p1.txt','p2.txt','p3.txt','p4.txt','p5.txt','p6.txt']){ b+=(await (await fetch(f)).text()).trim(); }
   const bin=atob(b), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
   const st=new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'));
   D=JSON.parse(await new Response(st).text()); init();
