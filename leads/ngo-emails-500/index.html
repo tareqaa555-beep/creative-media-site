@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>إيميلات المنظمات الإنسانية في اليمن — 500 منظمة</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Noto Kufi Arabic",Tahoma,Arial,sans-serif;background:#f7f6f2;color:#12243b}
+header{background:#12243b;color:#fff;padding:18px 16px;text-align:center}header h1{margin:0;font-size:21px}header p{margin:6px 0 0;color:#d8b36a;font-size:13px}
+.stats{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px 10px;background:#fff;border-bottom:1px solid #e3ddd0}
+.stat{background:#f7f6f2;border:1px solid #e3ddd0;border-radius:10px;padding:8px 12px;text-align:center;min-width:96px}
+.stat b{display:block;font-size:18px;color:#12243b}.stat span{font-size:11px;color:#777}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-bottom:1px solid #e3ddd0}
+input,select{padding:10px;border:1px solid #cfc7b6;border-radius:10px;font-size:14px;font-family:inherit;background:#fff}
+input{flex:1;min-width:170px}
+button.dl{background:#b98a2e;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-family:inherit;font-size:14px;cursor:pointer}
+.count{padding:8px 14px;color:#666;font-size:13px}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid #eee;text-align:right;vertical-align:top}
+th{background:#12243b;color:#fff;font-size:13px;position:sticky;top:0}
+.n{font-weight:700}.sub{font-size:12px;color:#777;margin-top:2px}
+a.mail{display:inline-block;background:#b98a2e;color:#fff;text-decoration:none;border-radius:8px;padding:3px 9px;font-size:13px;direction:ltr;margin:1px 0}
+a{color:#12243b}
+.badge{display:inline-block;font-size:11px;border-radius:8px;padding:2px 7px;background:#eef3ea;color:#2f5d3a;border:1px solid #d3e2d1}
+.badge.low{background:#f6efe3;color:#8a5a12;border-color:#eadfc8}
+.badge.none{background:#f1f1f1;color:#888;border-color:#e3e3e3}
+.note{padding:12px 14px;font-size:12px;color:#666;line-height:1.8}
+@media(max-width:640px){th:nth-child(4),td:nth-child(4){display:none}}
+</style></head><body>
+<header><h1>إيميلات المنظمات الإنسانية في اليمن</h1><p>500 منظمة ومؤسسة · محلية ودولية وأممية وشبكات · مع مصدر كل إيميل وتاريخ التحقق · 29 ديسمبر 2026</p></header>
+<div class="stats" id="stats"></div>
+<div class="bar"><input id="q" placeholder="ابحث بالاسم أو الإيميل...">
+<select id="ft"><option value="">كل الأنواع</option><option value="U">أممية</option><option value="I">دولية</option><option value="L">محلية</option><option value="N">شبكة</option></select>
+<select id="fg"><option value="">كل المحافظات</option></select>
+<button class="dl" onclick="downloadCsv()">تحميل Excel/CSV</button></div>
+<div class="count" id="count">جارٍ التحميل...</div>
+<table><thead><tr><th>المنظمة</th><th>الإيميل</th><th>الهاتف</th><th>الموقع</th><th>المصدر والتحقق</th></tr></thead><tbody id="tb"></tbody></table>
+<div class="note">الملفات الكاملة: leads/ngo-emails-500.csv و leads/ngo-emails-500.json · ترتيب الجدول: المؤكد من الموقع الرسمي أولًا ثم الأدلة الموثوقة ثم من لديه هاتف/موقع ثم بقية المنظمات · «غير متوفر» تعني أن الإيميل لم يظهر على مصدر عام موثوق.</div>
+<script>
+const T={U:'أممية',I:'دولية',L:'محلية',N:'شبكة'};
+const S={u:'وكالة أممية',i:'منظمة دولية',n:'وطنية',l:'مجتمعية محلية',p:'وطنية (شريك مفوضية)',s:'شبكة'};
+const L={a:['مؤكد من الموقع الرسمي',1],b:['مؤكد من صفحة المفوضية',1],c:['مصدر رسمي',1],d:['دليل موثوق (Tadamon/YNNGOsF)',2],e:['دليل سابق (لقطة 2026-12-14)',3],f:['دليل طرف ثالث',3],z:['بدون إيميل',9]};
+let D=[];
+function esc(s){return String(s||'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]))}
+function draw(){
+ const term=(document.getElementById('q').value||'').trim().toLowerCase();
+ const tt=document.getElementById('ft').value, gg=document.getElementById('fg').value;
+ const rows=D.filter(x=>{ if(tt&&x[1]!==tt)return false; if(gg&&x[3]!==gg)return false;
+   if(!term)return true; return (x[0]+' '+(x[5]||'')+' '+(x[4]||'')+' '+x[3]).toLowerCase().includes(term);});
+ document.getElementById('count').textContent='النتائج: '+rows.length+' من '+D.length+' منظمة';
+ document.getElementById('tb').innerHTML=rows.map(x=>{
+  const ems=(x[5]||'').split('|').filter(Boolean);
+  const em=ems.length?ems.map(e=>'<a class="mail" href="mailto:'+esc(e)+'">'+esc(e)+'</a>').join('<br>'):'<span class="sub">غير متوفر</span>';
+  const lv=L[x[9]]||L.z; const cls=lv[1]===1?'':(lv[1]===9?'none':'low');
+  const src=x[8]?'<br><a href="'+esc(x[8])+'" target="_blank" rel="noopener">المصدر</a>'+(x[10]?' · '+esc(x[10]):''):'';
+  return '<tr><td><div class="n">'+esc(x[0])+'</div><div class="sub">'+esc(S[x[2]]||'')+' · '+esc(T[x[1]]||'')+(x[3]&&x[3]!=='غير محددة'?' · '+esc(x[3]):'')+(x[4]?' · '+esc(x[4]):'')+'</div></td>'
+   +'<td>'+em+'</td><td dir="ltr">'+esc(x[6]||'')+'</td><td>'+(x[7]?'<a href="'+esc(x[7])+'" target="_blank" rel="noopener">موقع</a>':'')+'</td>'
+   +'<td><span class="badge '+cls+'">'+esc(lv[0])+'</span>'+src+'</td></tr>';}).join('');
+}
+function init(){
+ const gs=[...new Set(D.map(x=>x[3]).filter(g=>g&&g!=='غير محددة'))].sort();
+ document.getElementById('fg').innerHTML='<option value="">كل المحافظات</option>'+gs.map(g=>'<option>'+esc(g)+'</option>').join('');
+ const withEmail=D.filter(x=>x[5]).length, mails=D.reduce((a,x)=>a+(x[5]?x[5].split('|').filter(Boolean).length:0),0);
+ const govs=new Set(D.map(x=>x[3]).filter(g=>g&&g!=='غير محددة')).size;
+ document.getElementById('stats').innerHTML=[['500','منظمة'],[''+withEmail,'بإيميل مؤكد'],[''+mails,'إيميل'],[''+govs,'محافظة/موقع']].map(s=>'<div class="stat"><b>'+s[0]+'</b><span>'+s[1]+'</span></div>').join('');
+ document.getElementById('q').oninput=draw; document.getElementById('ft').onchange=draw; document.getElementById('fg').onchange=draw;
+ draw();
+}
+async function load(){
+ try{
+  const r=await fetch('data.b64'); const b=(await r.text()).trim();
+  const bin=atob(b), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  const st=new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'));
+  D=JSON.parse(await new Response(st).text()); init();
+ }catch(e){ document.getElementById('count').textContent='تعذر تحميل البيانات في هذا المتصفح'; }
+}
+function downloadCsv(){
+ const lines=['الاسم,النوع,التصنيف,المحافظة,القطاع,الإيميلات,الهاتف,الموقع,المصدر,مستوى التحقق,تاريخ التحقق'];
+ const e=s=>'"'+String(s||'').replace(/"/g,'""')+'"';
+ D.forEach(x=>lines.push([x[0],T[x[1]]||'',S[x[2]]||'',x[3],x[4],(x[5]||'').replace(/\|/g,'; '),x[6],x[7],x[8],(L[x[9]]||L.z)[0],x[10]].map(e).join(',')));
+ const blob=new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='yemen-ngo-emails-500.csv';a.click();
+}
+load();
+</script></body></html>
