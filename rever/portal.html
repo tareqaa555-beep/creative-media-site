@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'">
+<title>بوابة العملاء | Creative Media</title>
+<meta name="description" content="قدّم طلب مشروعك مع Creative Media وتابع رحلة التنفيذ من مكان واحد: المرحلة الحالية، الخطوة الجاية، التحديثات، والمعاينات.">
+<meta name="theme-color" content="#030914">
+<meta property="og:title" content="بوابة العملاء | Creative Media">
+<meta property="og:description" content="قدّم طلبك وتابع مشروعك خطوة بخطوة.">
+<meta property="og:image" content="assets/logo.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.svg">
+<link rel="apple-touch-icon" href="assets/icon.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="portal.css">
+<link rel="stylesheet" href="upgrade.css">
+</head>
+<body data-page="portal">
+<div class="cursor-glow" id="cursorGlow"></div>
+<div class="noise"></div>
+
+<header class="site-header scrolled" id="header">
+  <div class="container nav-wrap">
+    <a class="brand" href="index.html" aria-label="Creative Media"><span class="brand-mark"><img src="assets/logo-mark.png" alt="Creative Media"></span><span class="brand-text"><b>Creative</b><i>Media</i></span></a>
+    <nav class="nav-links" id="navLinks">
+      <a href="index.html">الرئيسية</a>
+      <a href="services.html" class="">خدماتنا</a>
+      <a href="work.html" class="">أعمالنا</a>
+      <a href="packages.html" class="">الباقات</a>
+      <a href="about.html" class="">عن الشركة</a>
+      <a href="contact.html" class="">تواصل</a>
+      <a href="portal.html" class="portal-link active">بوابة العملاء</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="install-btn" id="installBtn" hidden>تثبيت التطبيق</button>
+      <a class="nav-cta" href="contact.html">ابدأ مشروعك <span>↖</span></a>
+      <button class="menu-btn" id="menuBtn" aria-label="القائمة"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="page-hero portal-hero">
+  <div class="container reveal">
+    <div class="portal-hero-art" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="eyebrow"><span class="dot"></span> بوابة العملاء</div>
+    <h1>مشروعك <span class="gold">بين يديك</span></h1>
+    <p>قدّم طلبك في دقيقة، واحصل على كود متابعة تعرف به حالة مشروعك وكل تحديث خطوة بخطوة.</p>
+    <div class="portal-hero-badges">
+      <span>متابعة مباشرة</span>
+      <span>معاينات وتحديثات</span>
+      <span>6 مراحل واضحة</span>
+    </div>
+  </div>
+</section>
+
+<section class="section portal-section">
+  <div class="container portal-layout">
+    <div class="portal-side reveal">
+      <div class="eyebrow"><span class="dot"></span> خطوات واضحة</div>
+      <h2>من الطلب الأول<br>حتى التسليم</h2>
+      <p>بوابة واحدة تعرف منها وين وصل مشروعك، وشغالين عليه الآن، وإيش الخطوة الجاية، دون رسائل ضائعة أو متابعة متكررة.</p>
+      <ul class="portal-points">
+        <li>أرسل تفاصيل مشروعك وميزانيتك التقريبية.</li>
+        <li>شوف المرحلة الحالية والخطوة الجاية بوضوح.</li>
+        <li>تصلك التحديثات مع روابط المعاينة أول ما تجهز.</li>
+        <li>ترجع لمتابعة مشروعك بدون إعادة إدخال بياناتك.</li>
+      </ul>
+      <div class="portal-help">
+        <small>تفضل التواصل المباشر؟</small>
+        <a href="https://wa.me/967773201030?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20Creative%20Media" target="_blank" rel="noopener">واتساب: 773201030</a>
+      </div>
+    </div>
+
+    <div class="portal-card reveal">
+      <div class="portal-tabs" role="tablist" aria-label="بوابة العملاء">
+        <button type="button" class="portal-tab active" data-tab="new" role="tab" aria-selected="true">طلب مشروع جديد</button>
+        <button type="button" class="portal-tab" data-tab="track" role="tab" aria-selected="false">متابعة طلبي</button>
+      </div>
+
+      <div class="portal-panel active" id="panel-new" role="tabpanel">
+        <form id="projectForm" class="portal-form" novalidate>
+          <div class="form-row">
+            <label>الاسم الكامل<input type="text" id="pName" name="name" placeholder="اسمك الكريم" autocomplete="name" required></label>
+            <label>رقم الجوال (واتساب)<input type="tel" id="pPhone" name="phone" placeholder="7xxxxxxxx" autocomplete="tel" dir="ltr" required></label>
+          </div>
+          <label>الخدمة المطلوبة
+            <select id="pService" name="service" required>
+              <option value="">اختر الخدمة</option>
+              <option>هوية بصرية</option>
+              <option>إعلان وتسويق</option>
+              <option>إدارة محتوى</option>
+              <option>إنتاج مرئي</option>
+              <option>إدارة صفحات التواصل الاجتماعي والحملات الإعلانية</option>
+              <option>تصميم جرافيك</option>
+              <option>تطبيق أندرويد</option>
+              <option>تطبيق iOS</option>
+              <option>نظام مؤسسات ERP/CRM</option>
+              <option>موقع إلكتروني</option>
+              <option>أكثر من خدمة</option>
+            </select>
+          </label>
+          <label>الميزانية التقريبية (اختياري)
+            <select id="pBudget" name="budget">
+              <option value="">غير محددة</option>
+              <option>أقل من 100 ألف ريال</option>
+              <option>100 – 300 ألف ريال</option>
+              <option>300 – 700 ألف ريال</option>
+              <option>أكثر من 700 ألف ريال</option>
+              <option>أحتاج استشارة</option>
+            </select>
+          </label>
+          <label>تفاصيل المشروع<textarea id="pDetails" name="details" rows="5" placeholder="اكتب فكرتك، أهدافك، وأي تفاصيل تساعدنا على فهم مشروعك..." required></textarea></label>
+          <div class="portal-msg error" id="formMsg" role="alert" hidden></div>
+          <button type="submit" class="btn btn-gold full" id="submitBtn">إرسال الطلب <span>←</span></button>
+          <small class="form-note">بياناتك تُستخدم لمراجعة طلبك والتواصل معك فقط.</small>
+        </form>
+
+        <div class="portal-success" id="createSuccess" hidden>
+          <div class="ok-ic">✓</div>
+          <h3>وصلنا طلبك</h3>
+          <p>احتفظ بهذا الكود، ستحتاجه مع رقم جوالك لمتابعة حالة المشروع.</p>
+          <div class="code-box">
+            <strong id="createdCode">—</strong>
+            <button type="button" class="code-copy" id="copyCode">نسخ الكود</button>
+          </div>
+          <div class="success-actions">
+            <button type="button" class="btn btn-gold" id="goTrackBtn">متابعة الطلب الآن <span>←</span></button>
+            <button type="button" class="btn btn-ghost" id="newAnotherBtn">طلب جديد</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="portal-panel" id="panel-track" role="tabpanel">
+        <form id="trackForm" class="portal-form" novalidate>
+          <div class="form-row">
+            <label>كود الطلب<input type="text" id="tCode" name="code" placeholder="CM-XXXXXX" dir="ltr" autocapitalize="characters" required></label>
+            <label>رقم الجوال<input type="tel" id="tPhone" name="phone" placeholder="7xxxxxxxx" dir="ltr" autocomplete="tel" required></label>
+          </div>
+          <div class="portal-msg error" id="trackMsg" role="alert" hidden></div>
+          <button type="submit" class="btn btn-gold full" id="trackBtn">عرض سير المشروع <span>←</span></button>
+        </form>
+        <div id="trackResult" hidden></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div class="footer-brand"><img src="assets/logo.png" alt="Creative Media" class="footer-logo"><p>نصنع الإبداع ونصنع الفرص.<br>تصميم · إعلام · حلول إبداعية.</p></div>
+    <div class="footer-links"><h4>روابط سريعة</h4><a href="services.html">خدماتنا</a><a href="work.html">أعمالنا</a><a href="packages.html">الباقات</a><a href="about.html">عن الشركة</a><a href="contact.html">تواصل معنا</a><a href="portal.html">بوابة العملاء</a></div>
+    <div class="footer-contact"><h4>تواصل</h4><a href="tel:+967773201030" dir="ltr">+967 773 201 030</a><span>صنعاء — شارع هايل</span><span dir="ltr">@creativemedia</span></div>
+  </div>
+  <div class="container footer-bottom"><span>© 2026 Creative Media. جميع الحقوق محفوظة.</span><span>تصميم وتطوير Creative Media</span></div>
+</footer>
+
+<nav class="mobile-app-nav" aria-label="تنقل التطبيق">
+<a href="index.html" data-mnav="home"><span>⌂</span><small>الرئيسية</small></a>
+<a href="services.html" data-mnav="services"><span>✦</span><small>الخدمات</small></a>
+<a href="work.html" data-mnav="work"><span>▣</span><small>أعمالنا</small></a>
+<a href="portal.html" data-mnav="portal"><span>◉</span><small>بوابة العملاء</small></a>
+<a href="contact.html" data-mnav="request"><span>＋</span><small>اطلب مشروع</small></a>
+</nav>
+<a class="wa-float" href="https://wa.me/967773201030?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20Creative%20Media" target="_blank" rel="noopener" aria-label="واتساب"><svg viewBox="0 0 32 32"><path d="M16 3a12.7 12.7 0 00-11 19.2L3 29l7-1.9A12.7 12.7 0 1016 3zm0 22.8c-2 0-3.9-.5-5.6-1.6l-.4-.2-4.1 1.1 1.1-4-.3-.4A10.2 10.2 0 1116 25.8zm5.8-7.6c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.4 8.4 0 01-4.2-3.7c-.3-.5.3-.5.9-1.7.1-.2 0-.5 0-.7l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4a3.7 3.7 0 00-1.2 2.8 6.5 6.5 0 001.4 3.4 14.8 14.8 0 005.7 5c2.2.9 3.2 1 4.4.8a3.4 3.4 0 002.3-1.6 2.8 2.8 0 00.2-1.6c-.1-.2-.3-.3-.7-.5z"/></svg></a>
+<script src="app.js"></script>
+<script src="portal.js"></script>
+</body>
+</html>
