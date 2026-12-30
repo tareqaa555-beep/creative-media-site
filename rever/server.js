@@ -38,6 +38,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { 'Content-Type': 'text/plain' }); return res.end('Method Not Allowed'); }
     if (p === '/') p = '/index.html';
+    if (p === '/server.js' || p === '/portal-api.js' || p === '/package.json' || p.startsWith('/rever') || p.startsWith('/.git')) { res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end('<h1>404</h1>'); }
     let file = path.normalize(path.join(ROOT, p));
     if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end('Forbidden'); }
     if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) {
